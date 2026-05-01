@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Client {
+  id          String             @id @default(cuid())
+  name        String
+  gender      String
+  birthDate   DateTime
+  phone       String?
+  email       String?
+  notes       String?
+  measurements BodyMeasurement[]
+  courses     Course[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
+
+model BodyMeasurement {
+  id           String   @id @default(cuid())
+  clientId     String
+  weight       Float
+  height       Float
+  bodyFat      Float?
+  muscleMass   Float?
+  bmi          Float?
+  waist        Float?
+  hip          Float?
+  chest        Float?
+  shoulder     Float?
+  armLeft      Float?
+  armRight     Float?
+  thighLeft    Float?
+  thighRight   Float?
+  calfLeft     Float?
+  calfRight    Float?
+  restingHR    Int?
+  bloodPressureSystolic Int?
+  bloodPressureDiastolic Int?
+  flexibility  Float?
+  endurance    Int?
+  strengthUpper Int?
+  strengthLower Int?
+  frontPhoto   String?
+  sidePhoto    String?
+  backPhoto    String?
+  notes        String?
+  measuredAt   DateTime
+  client       Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Course {
+  id           String        @id @default(cuid())
+  clientId     String
+  name         String
+  totalSessions Int
+  usedSessions Int
+  price        Float
+  startDate    DateTime
+  endDate      DateTime?
+  isActive     Boolean       @default(true)
+  notes        String?
+  client       Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  usageRecords CourseUsage[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model CourseUsage {
+  id         String   @id @default(cuid())
+  courseId   String
+  usedAt     DateTime
+  notes      String?
+  course     Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
