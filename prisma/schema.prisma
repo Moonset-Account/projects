@@ -1,0 +1,95 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MembershipStatus {
+  ACTIVE
+  EXPIRED
+  SUSPENDED
+}
+
+enum OrderStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum StationStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+}
+
+model MembershipCard {
+  id           String    @id @default(cuid())
+  cardNumber   String    @unique
+  plateNumber  String    @unique
+  ownerName    String
+  phone        String
+  totalTimes   Int
+  usedTimes    Int       @default(0)
+  status       MembershipStatus @default(ACTIVE)
+  validFrom    DateTime
+  validTo      DateTime
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  orders       Order[]
+
+  @@index([plateNumber])
+  @@index([cardNumber])
+}
+
+model ServiceItem {
+  id           String    @id @default(cuid())
+  name         String
+  description  String?
+  duration     Int       // 预计时长（分钟）
+  price        Decimal
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  orders       Order[]
+}
+
+model Station {
+  id           String    @id @default(cuid())
+  name         String    // 工位名称，如 "1号工位"、"2号工位"
+  status       StationStatus @default(AVAILABLE)
+  order        Order?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Order {
+  id               String         @id @default(cuid())
+  orderNumber      String         @unique
+  membershipCard   MembershipCard? @relation(fields: [membershipCardId], references: [id])
+  membershipCardId String?
+  plateNumber      String
+  ownerName        String?
+  phone            String?
+  serviceItem      ServiceItem   @relation(fields: [serviceItemId], references: [id])
+  serviceItemId    String
+  station          Station?      @relation(fields: [stationId], references: [id])
+  stationId        String?
+  status           OrderStatus   @default(PENDING)
+  queuePosition    Int?          // 排队位置
+  estimatedStart   DateTime?     // 预计开始时间
+  estimatedEnd     DateTime?     // 预计结束时间
+  actualStart      DateTime?     // 实际开始时间
+  actualEnd        DateTime?     // 实际结束时间
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
