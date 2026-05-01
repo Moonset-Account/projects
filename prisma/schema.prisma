@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  TEACHER
+  PARENT
+}
+
+enum LessonStatus {
+  COMPLETED
+  LEAVE
+  MAKEUP
+  CANCELLED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  role      UserRole
+  phone     String?
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 老师关系
+  courses   Course[]
+  lessons   LessonRecord[]
+
+  // 家长关系
+  students  Student[]
+  parentLessons LessonRecord[] @relation("ParentLessons")
+
+  @@map("users")
+}
+
+model Student {
+  id        String   @id @default(cuid())
+  name      String
+  avatarUrl String?
+  birthDate DateTime?
+  parentId  String
+
+  parent    User     @relation(fields: [parentId], references: [id])
+  packages  LessonPackage[]
+  lessons   LessonRecord[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("students")
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  teacherId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  teacher   User            @relation(fields: [teacherId], references: [id])
+  packages  LessonPackage[]
+  lessons   LessonRecord[]
+
+  @@map("courses")
+}
+
+model LessonPackage {
+  id              String   @id @default(cuid())
+  studentId       String
+  courseId        String
+  regularHours    Int      @default(0)
+  bonusHours      Int      @default(0)
+  usedRegularHours Int     @default(0)
+  usedBonusHours   Int     @default(0)
+  expireDate      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id])
+  course  Course  @relation(fields: [courseId], references: [id])
+  lessons LessonRecord[]
+
+  @@map("lesson_packages")
+}
+
+model LessonRecord {
+  id              String      @id @default(cuid())
+  studentId       String
+  courseId        String
+  teacherId       String
+  parentId        String
+  packageId       String?
+  status          LessonStatus @default(COMPLETED)
+  lessonDate      DateTime
+  hoursUsed       Int         @default(1)
+  useBonusHours   Boolean     @default(false)
+  notes           String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  student      Student     @relation(fields: [studentId], references: [id])
+  course       Course      @relation(fields: [courseId], references: [id])
+  teacher      User        @relation(fields: [teacherId], references: [id])
+  parent       User        @relation("ParentLessons", fields: [parentId], references: [id])
+  package      LessonPackage? @relation(fields: [packageId], references: [id])
+  attachments  Attachment[]
+
+  @@map("lesson_records")
+}
+
+model Attachment {
+  id            String   @id @default(cuid())
+  lessonRecordId String
+  name          String
+  url           String
+  type          String
+  size          Int
+  createdAt     DateTime @default(now())
+
+  lessonRecord LessonRecord @relation(fields: [lessonRecordId], references: [id])
+
+  @@map("attachments")
+}
