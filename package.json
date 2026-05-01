@@ -1,0 +1,38 @@
+{
+  "name": "bespoke-tailoring-pattern-library",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "prisma:generate": "prisma generate",
+    "prisma:push": "prisma db push",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:studio": "prisma studio",
+    "prisma:seed": "tsx prisma/seed.ts"
+  },
+  "devDependencies": {
+    "@nuxt/devtools": "^1.0.0",
+    "@nuxt/eslint-config": "^0.3.0",
+    "@nuxtjs/tailwindcss": "^6.11.0",
+    "@prisma/client": "^5.10.0",
+    "@types/node": "^20.0.0",
+    "nuxt": "^3.10.0",
+    "prisma": "^5.10.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.0",
+    "vue": "^3.4.0",
+    "vue-router": "^4.2.0"
+  },
+  "dependencies": {
+    "@vueuse/core": "^10.7.0",
+    "date-fns": "^3.3.0",
+    "lucide-vue-next": "^0.344.0",
+    "uuid": "^9.0.0"
+  }
+}

@@ -1,0 +1,264 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id          String    @id @default(cuid())
+  name        String
+  phone       String?
+  gender      Gender?
+  birthYear   Int?
+  avatar      String?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  measurements Measurement[]
+  patterns     Pattern[]
+  orders       Order[]
+  
+  @@index([name])
+  @@index([phone])
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  UNKNOWN
+}
+
+model Measurement {
+  id              String   @id @default(cuid())
+  customerId      String
+  season          Season
+  version         Int      @default(1)
+  measuredAt      DateTime @default(now())
+  measuredBy      String?
+  notes           String?
+  isLatest        Boolean  @default(true)
+  
+  height          Decimal?
+  weight          Decimal?
+  
+  headCircumference    Decimal?
+  neckCircumference    Decimal?
+  neckWidth            Decimal?
+  neckDepth            Decimal?
+  
+  shoulderWidth        Decimal?
+  shoulderSlope        Decimal?
+  shoulderLength       Decimal?
+  frontShoulderWidth   Decimal?
+  backShoulderWidth    Decimal?
+  
+  bustCircumference    Decimal?
+  bustWidth            Decimal?
+  bustDepth            Decimal?
+  bustHeight           Decimal?
+  bustPointDistance    Decimal?
+  upperChestCircumference Decimal?
+  chestWidth           Decimal?
+  chestDepth           Decimal?
+  
+  waistCircumference   Decimal?
+  waistWidth           Decimal?
+  waistDepth           Decimal?
+  waistHeight          Decimal?
+  
+  hipCircumference     Decimal?
+  hipWidth             Decimal?
+  hipDepth             Decimal?
+  hipHeight            Decimal?
+  
+  backLength           Decimal?
+  frontLength          Decimal?
+  fullLength           Decimal?
+  
+  sleeveLength         Decimal?
+  upperArmCircumference Decimal?
+  elbowCircumference   Decimal?
+  wristCircumference   Decimal?
+  sleeveCapHeight      Decimal?
+  bicepCircumference   Decimal?
+  
+  crotchDepth          Decimal?
+  crotchLength         Decimal?
+  
+  thighCircumference   Decimal?
+  kneeCircumference    Decimal?
+  calfCircumference    Decimal?
+  ankleCircumference   Decimal?
+  inseam               Decimal?
+  outseam              Decimal?
+  kneeHeight           Decimal?
+  calfHeight           Decimal?
+  
+  handLength           Decimal?
+  handWidth            Decimal?
+  
+  footLength           Decimal?
+  footWidth            Decimal?
+  ankleHeight          Decimal?
+  
+  riseFront            Decimal?
+  riseBack             Decimal?
+  totalRise            Decimal?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  customer        Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  orders          Order[]
+  
+  @@unique([customerId, season, version])
+  @@index([customerId])
+  @@index([season])
+}
+
+enum Season {
+  SPRING
+  SUMMER
+  AUTUMN
+  WINTER
+  ALL_SEASON
+}
+
+model Pattern {
+  id              String   @id @default(cuid())
+  customerId      String
+  name            String
+  code            String?
+  category        PatternCategory
+  season          Season?
+  version         Int      @default(1)
+  description     String?
+  
+  fileUrl         String?
+  fileName        String?
+  fileType        String?
+  fileSize        BigInt?
+  
+  fabricConsumption   Decimal?
+  fabricType          String?
+  fabricWidth         Decimal?
+  liningConsumption   Decimal?
+  interfacingConsumption Decimal?
+  
+  isLatest        Boolean  @default(true)
+  status          PatternStatus @default(ACTIVE)
+  
+  tags            String[]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  customer        Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  modifications   PatternModification[]
+  orders          Order[]
+  
+  @@index([customerId])
+  @@index([category])
+  @@index([status])
+}
+
+enum PatternCategory {
+  SHIRT
+  JACKET
+  TROUSERS
+  VEST
+  COAT
+  DRESS
+  SKIRT
+  SUIT
+  OTHER
+}
+
+enum PatternStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+  OBSOLETE
+}
+
+model PatternModification {
+  id              String   @id @default(cuid())
+  patternId       String
+  version         Int
+  modifiedAt      DateTime @default(now())
+  modifiedBy      String?
+  description     String
+  reason          String?
+  
+  beforeImageUrl  String?
+  afterImageUrl   String?
+  
+  changes         Json?
+  
+  createdAt       DateTime @default(now())
+  
+  pattern         Pattern  @relation(fields: [patternId], references: [id], onDelete: Cascade)
+  
+  @@index([patternId])
+}
+
+model Order {
+  id              String   @id @default(cuid())
+  customerId      String
+  measurementId   String?
+  patternId       String?
+  
+  orderNumber     String   @unique
+  orderDate       DateTime @default(now())
+  season          Season?
+  
+  garmentType     String
+  garmentStyle    String?
+  
+  fabric          String?
+  fabricLotNumber String?
+  lining          String?
+  
+  status          OrderStatus @default(PENDING)
+  priority        Priority    @default(NORMAL)
+  
+  notes           String?
+  specialInstructions String?
+  
+  deliveryDate    DateTime?
+  completedAt     DateTime?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  customer        Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  measurement     Measurement? @relation(fields: [measurementId], references: [id], onDelete: SetNull)
+  pattern         Pattern?     @relation(fields: [patternId], references: [id], onDelete: SetNull)
+  
+  @@index([customerId])
+  @@index([status])
+  @@index([orderDate])
+}
+
+enum OrderStatus {
+  PENDING
+  MEASURED
+  CUTTING
+  SEWING
+  FINISHING
+  QC
+  READY
+  DELIVERED
+  CANCELLED
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
