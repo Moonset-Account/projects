@@ -1,0 +1,30 @@
+{
+  "name": "mold-factory-material-loss-watch",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "prisma:generate": "prisma generate",
+    "prisma:push": "prisma db push",
+    "prisma:studio": "prisma studio",
+    "prisma:seed": "npx tsx prisma/seed.ts",
+    "db:setup": "npm run prisma:push && npm run prisma:generate && npm run prisma:seed"
+  },
+  "dependencies": {
+    "@prisma/client": "^7.8.0",
+    "@vueuse/core": "^14.3.0",
+    "chart.js": "^4.5.1",
+    "dayjs": "^1.11.20",
+    "nuxt": "^4.4.2",
+    "prisma": "^7.8.0",
+    "vue": "^3.5.33",
+    "vue-router": "^5.0.6"
+  },
+  "devDependencies": {
+    "tsx": "^4.21.0"
+  }
+}

@@ -1,0 +1,206 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MaterialStatus {
+  IN_STOCK
+  LOW_STOCK
+  OUT_OF_STOCK
+}
+
+enum PickupStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PickupType {
+  NORMAL
+  EMERGENCY
+  REPLACEMENT
+}
+
+model Employee {
+  id          String   @id @default(uuid())
+  employeeId  String   @unique
+  name        String
+  department  String
+  position    String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  pickups        PickupOrder[]
+  auditLogs      AuditLog[]
+  unusualRecords UnusualRecord[]
+
+  @@index([department])
+  @@index([isActive])
+}
+
+model Material {
+  id          String         @id @default(uuid())
+  materialCode String        @unique
+  barcode     String         @unique
+  name        String
+  category    String
+  unit        String
+  stock       Float          @default(0)
+  minStock    Float          @default(10)
+  status      MaterialStatus @default(IN_STOCK)
+  description String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  
+  bomItems       BOMItem[]
+  pickupItems    PickupItem[]
+  inventoryLogs  InventoryLog[]
+  unusualRecords UnusualRecord[]
+
+  @@index([barcode])
+  @@index([category])
+  @@index([status])
+}
+
+model BOM {
+  id          String   @id @default(uuid())
+  bomCode     String   @unique
+  productName String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  items       BOMItem[]
+  pickups     PickupOrder[]
+
+  @@index([isActive])
+}
+
+model BOMItem {
+  id          String  @id @default(uuid())
+  bomId       String
+  materialId  String
+  quantity    Float
+  sequence    Int?
+  
+  bom      BOM      @relation(fields: [bomId], references: [id], onDelete: Cascade)
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([bomId, materialId])
+  @@index([bomId])
+}
+
+model PickupOrder {
+  id              String        @id @default(uuid())
+  orderNo         String        @unique
+  type            PickupType    @default(NORMAL)
+  status          PickupStatus  @default(DRAFT)
+  employeeId      String
+  bomId           String?
+  totalQuantity   Float         @default(0)
+  actualQuantity  Float?
+  remark          String?
+  exceptionNote   String?
+  approvedBy      String?
+  approvedAt      DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  
+  employee    Employee        @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  bom         BOM?            @relation(fields: [bomId], references: [id], onDelete: SetNull)
+  items       PickupItem[]
+  auditLogs   AuditLog[]
+
+  @@index([status])
+  @@index([employeeId])
+  @@index([createdAt])
+}
+
+model PickupItem {
+  id              String  @id @default(uuid())
+  pickupId        String
+  materialId      String
+  requestedQty    Float
+  approvedQty     Float?
+  actualIssuedQty Float?
+  returnedQty     Float   @default(0)
+  unit            String
+  price           Float?
+  remark          String?
+  
+  pickup   PickupOrder @relation(fields: [pickupId], references: [id], onDelete: Cascade)
+  material Material    @relation(fields: [materialId], references: [id], onDelete: Restrict)
+
+  @@unique([pickupId, materialId])
+  @@index([pickupId])
+}
+
+model InventoryLog {
+  id          String  @id @default(uuid())
+  materialId  String
+  beforeQty   Float
+  changeQty   Float
+  afterQty    Float
+  type        String
+  referenceId String?
+  operatorId  String
+  remark      String?
+  createdAt   DateTime @default(now())
+  
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@index([materialId])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id          String  @id @default(uuid())
+  action      String
+  entityType  String
+  entityId    String
+  oldValue    String?
+  newValue    String?
+  operatorId  String?
+  operatorName String?
+  ip          String?
+  createdAt   DateTime @default(now())
+  
+  employee Employee? @relation(fields: [operatorId], references: [id], onDelete: SetNull)
+  pickup   PickupOrder? @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model UnusualRecord {
+  id          String   @id @default(uuid())
+  type        String
+  description String
+  materialId  String?
+  pickupId    String?
+  operatorId  String?
+  data        Json?
+  isHandled   Boolean  @default(false)
+  handledBy   String?
+  handledAt   DateTime?
+  handleNote  String?
+  createdAt   DateTime @default(now())
+  
+  material Material? @relation(fields: [materialId], references: [id], onDelete: SetNull)
+  operator Employee? @relation(fields: [operatorId], references: [id], onDelete: SetNull)
+
+  @@index([type])
+  @@index([isHandled])
+  @@index([createdAt])
+}
