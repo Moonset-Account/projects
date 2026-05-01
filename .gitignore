@@ -1,0 +1,14 @@
+.svelte-kit
+.env
+.env.*
+!.env.example
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+node_modules
+/build
+/.svelte-kit
+/coverage
+/.vercel
+/.netlify
+!.github

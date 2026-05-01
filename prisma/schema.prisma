@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Book {
+  id          String   @id @default(cuid())
+  isbn        String   @unique
+  title       String
+  author      String?
+  publisher   String?
+  publishDate DateTime?
+  coverImage  String?
+  costPrice   Decimal  @db.Decimal(10, 2)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  priceRecords   PriceRecord[]
+  inventories    Inventory[]
+  priceHistories PriceHistory[]
+  operationLogs  OperationLog[]
+
+  @@index([isbn])
+}
+
+model Platform {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  code      String   @unique
+  icon      String?
+  color     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  priceRecords   PriceRecord[]
+  inventories    Inventory[]
+  priceHistories PriceHistory[]
+  operationLogs  OperationLog[]
+}
+
+model PriceRecord {
+  id             String   @id @default(cuid())
+  bookId         String
+  platformId     String
+  currentPrice   Decimal  @db.Decimal(10, 2)
+  competitorPrice Decimal? @db.Decimal(10, 2)
+  suggestedPrice Decimal? @db.Decimal(10, 2)
+  isLowestPrice  Boolean  @default(false)
+  priceTrend     String   @default("stable")
+  lastUpdated    DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  book     Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  platform Platform @relation(fields: [platformId], references: [id], onDelete: Cascade)
+
+  @@unique([bookId, platformId])
+  @@index([bookId])
+  @@index([platformId])
+}
+
+model Inventory {
+  id          String   @id @default(cuid())
+  bookId      String
+  platformId  String
+  quantity    Int      @default(0)
+  minStock    Int      @default(1)
+  maxStock    Int      @default(100)
+  isLowStock  Boolean  @default(false)
+  lastChecked DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  book     Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  platform Platform @relation(fields: [platformId], references: [id], onDelete: Cascade)
+
+  @@unique([bookId, platformId])
+  @@index([bookId])
+  @@index([platformId])
+}
+
+model PriceHistory {
+  id            String   @id @default(cuid())
+  bookId        String
+  platformId    String
+  oldPrice      Decimal  @db.Decimal(10, 2)
+  newPrice      Decimal  @db.Decimal(10, 2)
+  priceChange   Decimal  @db.Decimal(10, 2)
+  changePercent Decimal  @db.Decimal(5, 2)
+  reason        String?
+  operator      String?
+  isManual      Boolean  @default(false)
+  isSuccess     Boolean  @default(true)
+  errorMessage  String?
+  createdAt     DateTime @default(now())
+
+  book     Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  platform Platform @relation(fields: [platformId], references: [id], onDelete: Cascade)
+
+  @@index([bookId])
+  @@index([platformId])
+  @@index([createdAt])
+}
+
+model OperationLog {
+  id          String   @id @default(cuid())
+  bookId      String?
+  platformId  String?
+  action      String
+  details     String?
+  status      String   @default("pending")
+  operator    String?
+  errorMessage String?
+  createdAt   DateTime @default(now())
+
+  book     Book?     @relation(fields: [bookId], references: [id], onDelete: SetNull)
+  platform Platform? @relation(fields: [platformId], references: [id], onDelete: SetNull)
+
+  @@index([bookId])
+  @@index([platformId])
+  @@index([createdAt])
+  @@index([status])
+}
