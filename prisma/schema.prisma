@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Platform {
+  DOUYIN
+  KUAISHOU
+  XIAOHONGSHU
+  WEIBO
+  BILIBILI
+  WECHAT
+}
+
+enum RiskLevel {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+}
+
+enum CommentStatus {
+  PENDING
+  REVIEWED
+  RESOLVED
+  HIDDEN
+}
+
+model Account {
+  id           String    @id @default(uuid())
+  platform     Platform
+  username     String
+  avatar       String?
+  followerCount Int      @default(0)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  comments     Comment[]
+
+  @@unique([platform, username])
+}
+
+model RiskGroup {
+  id           String    @id @default(uuid())
+  name         String
+  description  String?
+  color        String    @default("#dc2626")
+  order        Int       @default(0)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  riskWords    RiskWord[]
+}
+
+model RiskWord {
+  id           String    @id @default(uuid())
+  word         String
+  platform     Platform?
+  riskLevel    RiskLevel @default(HIGH)
+  matchType    String    @default("exact")
+  isActive     Boolean   @default(true)
+  hitCount     Int       @default(0)
+  groupId      String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  group        RiskGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  hits         HitRecord[]
+}
+
+model Comment {
+  id           String    @id @default(uuid())
+  platform     Platform
+  commentId    String
+  content      String
+  authorName   String
+  authorAvatar String?
+  likeCount    Int       @default(0)
+  replyCount   Int       @default(0)
+  riskLevel    RiskLevel @default(INFO)
+  status       CommentStatus @default(PENDING)
+  accountId    String
+  parentId     String?
+  hitWords     String[]  @default([])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  account      Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  replies      Comment[] @relation("CommentReplies")
+  parent       Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: SetNull)
+  hitRecords   HitRecord[]
+}
+
+model HitRecord {
+  id           String    @id @default(uuid())
+  commentId    String
+  wordId       String
+  riskLevel    RiskLevel
+  platform     Platform
+  hitTime      DateTime  @default(now())
+
+  comment      Comment   @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  riskWord     RiskWord  @relation(fields: [wordId], references: [id], onDelete: Cascade)
+}
+
+model AlertRecord {
+  id           String    @id @default(uuid())
+  commentId    String
+  riskLevel    RiskLevel
+  platform     Platform
+  alertType    String
+  message      String
+  isRead       Boolean   @default(false)
+  isResolved   Boolean   @default(false)
+  resolvedAt   DateTime?
+  resolvedBy   String?
+  createdAt    DateTime  @default(now())
+
+  comment      Comment?  @relation(fields: [commentId], references: [id], onDelete: SetNull)
+}
+
+model Blacklist {
+  id           String    @id @default(uuid())
+  platform     Platform?
+  type         String    @default("keyword")
+  value        String
+  reason       String?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([platform, type, value])
+}
