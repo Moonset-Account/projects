@@ -1,0 +1,67 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Rabbit {
+  id          String         @id @default(uuid())
+  name        String
+  identifier  String         @unique
+  breed       String?
+  gender      String?
+  birthDate   DateTime?
+  groupName   String         @default("默认组")
+  status      String         @default("active")
+  notes       String?
+  weightRecords WeightRecord[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([groupName])
+  @@index([status])
+}
+
+model WeightRecord {
+  id          String     @id @default(uuid())
+  rabbitId    String
+  rabbit      Rabbit     @relation(fields: [rabbitId], references: [id], onDelete: Cascade)
+  weight      Float
+  recordDate  DateTime
+  notes       String?
+  isAbnormal  Boolean    @default(false)
+  abnormalReason String?
+  createdAt   DateTime   @default(now())
+
+  @@index([rabbitId])
+  @@index([recordDate])
+}
+
+model Medication {
+  id          String     @id @default(uuid())
+  name        String
+  dosagePerKg Float
+  unit        String
+  isActive    Boolean    @default(true)
+  notes       String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model FeedInventory {
+  id           String   @id @default(uuid())
+  name         String
+  quantity     Float
+  unit         String
+  minThreshold Float
+  lastUpdated  DateTime @updatedAt
+  createdAt    DateTime @default(now())
+}
