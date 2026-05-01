@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  PENDING
+  IN_PRODUCTION
+  COMPLETED
+  READY_FOR_PICKUP
+  PICKED_UP
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  orderNumber     String      @unique
+  customerName    String
+  customerPhone   String?
+  width           Float
+  height          Float
+  unit            String      @default("mm")
+  quantity        Int         @default(1)
+  material        String?
+  processTags     String[]
+  isUrgent        Boolean     @default(false)
+  priority        Priority    @default(NORMAL)
+  status          OrderStatus @default(PENDING)
+  queuePosition   Int         @default(0)
+  notes           String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  completedAt     DateTime?
+  pickedUpAt      DateTime?
+  
+  notifications   Notification[]
+  
+  @@index([status])
+  @@index([queuePosition])
+  @@index([createdAt])
+}
+
+model Notification {
+  id              String      @id @default(uuid())
+  orderId         String
+  type            String
+  sentAt          DateTime    @default(now())
+  method          String
+  recipient       String
+  message         String?
+  isDelivered     Boolean     @default(false)
+  
+  order           Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  @@index([orderId])
+  @@index([sentAt])
+}
