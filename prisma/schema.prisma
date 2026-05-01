@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Machine {
+  id          String    @id @default(cuid())
+  name        String
+  code        String    @unique
+  model       String?
+  status      MachineStatus @default(STANDBY)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  tools       Tool[]
+  operations  Operation[]
+  uptimeLogs  UptimeLog[]
+
+  @@map("machines")
+}
+
+model Tool {
+  id              String     @id @default(cuid())
+  name            String
+  code            String
+  machineId       String
+  type            ToolType
+  totalLifeHours  Decimal    @db.Decimal(10, 2)
+  usedLifeHours   Decimal    @db.Decimal(10, 2) @default(0)
+  status          ToolStatus @default(NORMAL)
+  installedAt     DateTime   @default(now())
+  lastChangedAt   DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  machine         Machine    @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  operations      Operation[]
+  changeRecords   ToolChangeRecord[]
+
+  @@map("tools")
+}
+
+model Operation {
+  id              String   @id @default(cuid())
+  machineId       String
+  toolId          String
+  startTime       DateTime @default(now())
+  endTime         DateTime?
+  durationMinutes Decimal  @db.Decimal(10, 2) @default(0)
+  workpieceId     String?
+  status          OperationStatus @default(RUNNING)
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  machine         Machine  @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  tool            Tool     @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@map("operations")
+}
+
+model ToolChangeRecord {
+  id          String   @id @default(cuid())
+  toolId      String
+  oldToolCode String
+  newToolCode String
+  reason      ChangeReason
+  operator    String
+  notes       String?
+  sparePartId String?
+  createdAt   DateTime @default(now())
+
+  tool        Tool     @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@map("tool_change_records")
+}
+
+model Alert {
+  id          String    @id @default(cuid())
+  machineId   String
+  toolId      String?
+  type        AlertType
+  severity    AlertSeverity
+  message     String
+  isResolved  Boolean   @default(false)
+  resolvedAt  DateTime?
+  resolvedBy  String?
+  createdAt   DateTime  @default(now())
+
+  @@map("alerts")
+}
+
+model UptimeLog {
+  id          String   @id @default(cuid())
+  machineId   String
+  date        DateTime
+  uptimeHours Decimal  @db.Decimal(10, 2) @default(0)
+  totalHours  Decimal  @db.Decimal(10, 2) @default(24)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  machine     Machine  @relation(fields: [machineId], references: [id], onDelete: Cascade)
+
+  @@unique([machineId, date])
+  @@map("uptime_logs")
+}
+
+model SparePart {
+  id          String   @id @default(cuid())
+  name        String
+  code        String   @unique
+  category    String
+  stock       Int      @default(0)
+  minStock    Int      @default(5)
+  unit        String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("spare_parts")
+}
+
+enum MachineStatus {
+  RUNNING
+  STANDBY
+  MAINTENANCE
+  OFFLINE
+}
+
+enum ToolType {
+  MILLING
+  TURNING
+  DRILLING
+  GRINDING
+}
+
+enum ToolStatus {
+  NORMAL
+  WARNING
+  CRITICAL
+  CHANGED
+}
+
+enum OperationStatus {
+  RUNNING
+  COMPLETED
+  PAUSED
+  CANCELLED
+}
+
+enum ChangeReason {
+  NORMAL_WEAR
+  PREMATURE_FAILURE
+  SCHEDULED_MAINTENANCE
+  QUALITY_ISSUE
+}
+
+enum AlertType {
+  TOOL_LIFE_WARNING
+  TOOL_LIFE_CRITICAL
+  MACHINE_DOWNTIME
+  SPARE_PART_LOW
+}
+
+enum AlertSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}

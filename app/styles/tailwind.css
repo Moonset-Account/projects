@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-industrial-darker text-industrial-text;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  ::-webkit-scrollbar {
+    @apply w-2 h-2;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-industrial-card;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-industrial-border rounded-full hover:bg-industrial-cardHover transition-colors;
+  }
+}
+
+@layer components {
+  .industrial-card {
+    @apply bg-industrial-card border border-industrial-border rounded-lg shadow-lg;
+  }
+
+  .industrial-card-hover {
+    @apply hover:bg-industrial-cardHover transition-colors duration-200;
+  }
+
+  .status-dot {
+    @apply w-2 h-2 rounded-full animate-pulse-slow;
+  }
+
+  .glow-warning {
+    box-shadow: 0 0 15px rgba(245, 158, 11, 0.5);
+  }
+
+  .glow-danger {
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.6);
+  }
+
+  .glow-success {
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+  }
+
+  .digital-clock {
+    @apply font-mono text-2xl tracking-wider;
+    text-shadow: 0 0 10px currentColor;
+  }
+
+  .progress-bar {
+    @apply h-3 bg-industrial-darker rounded-full overflow-hidden;
+  }
+
+  .glass-effect {
+    @apply bg-industrial-card/80 backdrop-blur-sm;
+  }
+}
