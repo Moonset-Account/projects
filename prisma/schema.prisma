@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum PlanType {
+  FREE
+  BASIC
+  PRO
+  ENTERPRISE
+}
+
+enum LicenseStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+  UNUSED
+}
+
+enum DeviceStatus {
+  ONLINE
+  OFFLINE
+  ABNORMAL
+}
+
+enum ExpiryStrategy {
+  FROM_FIRST_USE
+  FROM_GENERATION
+  FROM_ACTIVATION
+}
+
+model User {
+  id              String    @id @default(uuid())
+  name            String
+  email           String    @unique
+  password        String
+  role            String    @default("admin")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@map("users")
+}
+
+model Plan {
+  id              String         @id @default(uuid())
+  name            String
+  type            PlanType       @default(BASIC)
+  description     String?
+  maxDevices      Int            @default(1)
+  validityDays    Int            @default(30)
+  price           Float          @default(0)
+  expiryStrategy  ExpiryStrategy @default(FROM_ACTIVATION)
+  features        String?
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  
+  licenses        License[]
+  
+  @@map("plans")
+}
+
+model License {
+  id              String         @id @default(uuid())
+  key             String         @unique
+  planId          String
+  status          LicenseStatus  @default(UNUSED)
+  maxDevices      Int            @default(1)
+  usedDevices     Int            @default(0)
+  expiryStrategy  ExpiryStrategy @default(FROM_ACTIVATION)
+  validityDays    Int            @default(30)
+  activatedAt     DateTime?
+  expiresAt       DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  revokedAt       DateTime?
+  revokedReason   String?
+  note            String?
+  batchId         String?
+  
+  plan            Plan           @relation(fields: [planId], references: [id], onDelete: Cascade)
+  devices         Device[]
+  operationLogs   OperationLog[]
+  
+  @@index([key])
+  @@index([status])
+  @@index([expiresAt])
+  @@map("licenses")
+}
+
+model Device {
+  id              String         @id @default(uuid())
+  licenseId       String
+  deviceId        String
+  deviceName      String?
+  deviceInfo      String?
+  status          DeviceStatus   @default(OFFLINE)
+  ipAddress       String?
+  lastHeartbeatAt DateTime?
+  boundAt         DateTime       @default(now())
+  isAbnormal      Boolean        @default(false)
+  abnormalReason  String?
+  
+  license         License        @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  heartbeats      Heartbeat[]
+  
+  @@unique([licenseId, deviceId])
+  @@index([status])
+  @@index([lastHeartbeatAt])
+  @@map("devices")
+}
+
+model Heartbeat {
+  id              String    @id @default(uuid())
+  deviceId        String
+  timestamp       DateTime  @default(now())
+  ipAddress       String?
+  deviceInfo      String?
+  
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  
+  @@index([timestamp])
+  @@map("heartbeats")
+}
+
+model OperationLog {
+  id              String    @id @default(uuid())
+  licenseId       String?
+  deviceId        String?
+  action          String
+  operator        String
+  details         String?
+  ipAddress       String?
+  createdAt       DateTime  @default(now())
+  
+  license         License?  @relation(fields: [licenseId], references: [id], onDelete: SetNull)
+  
+  @@index([createdAt])
+  @@index([action])
+  @@map("operation_logs")
+}
