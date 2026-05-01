@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CustomerStage {
+  LEAD
+  CONTACTED
+  NEGOTIATION
+  SAMPLE_SENT
+  FOLLOWUP
+  CLOSED_WON
+  CLOSED_LOST
+}
+
+enum IntentLevel {
+  LOW
+  MEDIUM
+  HIGH
+  VERY_HIGH
+}
+
+enum ShipmentStatus {
+  PREPARING
+  SHIPPED
+  IN_TRANSIT
+  CUSTOMS
+  DELIVERED
+  RETURNED
+}
+
+model Customer {
+  id              String           @id @default(uuid())
+  name            String
+  company         String?
+  email           String
+  phone           String?
+  country         String?
+  stage           CustomerStage    @default(LEAD)
+  intentLevel     IntentLevel      @default(MEDIUM)
+  source          String?
+  notes           String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  lastContactedAt DateTime?
+  nextFollowupAt  DateTime?
+  
+  samples         Sample[]
+  followups       FollowupRecord[]
+  reminders       Reminder[]
+}
+
+model Sample {
+  id              String          @id @default(uuid())
+  name            String
+  description     String?
+  sku             String?
+  imageUrl        String?
+  category        String?
+  material        String?
+  color           String?
+  size            String?
+  weight          Float?
+  unitCost        Decimal?
+  quantity        Int             @default(1)
+  totalCost       Decimal?
+  notes           String?
+  tags            String[]        @default([])
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  
+  customerId      String?
+  customer        Customer?       @relation(fields: [customerId], references: [id])
+  shipment        Shipment?
+}
+
+model Shipment {
+  id              String          @id @default(uuid())
+  trackingNumber  String?
+  courier         String?
+  status          ShipmentStatus  @default(PREPARING)
+  shippingCost    Decimal?
+  shippingDate    DateTime?
+  estimatedArrival DateTime?
+  actualArrival   DateTime?
+  notes           String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  
+  sampleId        String          @unique
+  sample          Sample          @relation(fields: [sampleId], references: [id])
+  statusHistory   ShipmentStatusHistory[]
+}
+
+model ShipmentStatusHistory {
+  id              String          @id @default(uuid())
+  status          ShipmentStatus
+  location        String?
+  description     String?
+  timestamp       DateTime        @default(now())
+  
+  shipmentId      String
+  shipment        Shipment        @relation(fields: [shipmentId], references: [id])
+}
+
+model FollowupRecord {
+  id              String          @id @default(uuid())
+  content         String
+  method          String?
+  nextAction      String?
+  nextActionAt    DateTime?
+  createdAt       DateTime        @default(now())
+  
+  customerId      String
+  customer        Customer        @relation(fields: [customerId], references: [id])
+}
+
+model Reminder {
+  id              String          @id @default(uuid())
+  title           String
+  description     String?
+  dueAt           DateTime
+  isCompleted     Boolean         @default(false)
+  priority        String          @default("MEDIUM")
+  createdAt       DateTime        @default(now())
+  
+  customerId      String?
+  customer        Customer?       @relation(fields: [customerId], references: [id])
+}
