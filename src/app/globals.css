@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-memorial-50 text-memorial-900;
+  }
+}
+
+@layer components {
+  .memorial-card {
+    @apply bg-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300 border border-memorial-100;
+  }
+  
+  .memorial-button {
+    @apply bg-memorial-600 hover:bg-memorial-700 text-white font-medium rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  
+  .memorial-button-outline {
+    @apply border-2 border-memorial-400 text-memorial-700 hover:bg-memorial-50 font-medium rounded-lg transition-colors duration-200;
+  }
+
+  .glass-effect {
+    @apply bg-white/80 backdrop-blur-sm border border-white/50;
+  }
+
+  .skeleton {
+    @apply animate-pulse bg-memorial-200 rounded;
+  }
+}
+
+@layer utilities {
+  .text-shadow-sm {
+    text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+  }
+  
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
