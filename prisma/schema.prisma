@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  role      String   @default("RESIDENT")
+  name      String
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  resident   Resident?
+}
+
+model Building {
+  id          String     @id @default(uuid())
+  name        String
+  description String?
+  address     String?
+  unitCount   Int
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  properties Property[]
+}
+
+model Property {
+  id         String   @id @default(uuid())
+  buildingId String
+  unitNumber String
+  floor      Int?
+  area       Float?
+  rentAmount Float    @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  building       Building         @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  resident       Resident?
+  meters         Meter[]
+  bills          Bill[]
+  repairRequests RepairRequest[]
+}
+
+model Resident {
+  id           String   @id @default(uuid())
+  propertyId   String?  @unique
+  userId       String?  @unique
+  name         String
+  idCard       String?
+  phone        String
+  email        String?
+  moveInDate   DateTime?
+  moveOutDate  DateTime?
+  isOwner      Boolean  @default(false)
+  note         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  property       Property?       @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  repairRequests RepairRequest[]
+}
+
+model Meter {
+  id           String    @id @default(uuid())
+  propertyId   String
+  meterNumber  String
+  type         String
+  unit         String    @default("度")
+  initialReading Float  @default(0)
+  currentReading Float?
+  lastReading  Float?
+  lastReadingDate DateTime?
+  tier1Limit   Float    @default(200)
+  tier1Price   Float    @default(0.6)
+  tier2Limit   Float    @default(400)
+  tier2Price   Float    @default(0.8)
+  tier3Price   Float    @default(1.0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  property     Property       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  readings     MeterReading[]
+}
+
+model MeterReading {
+  id          String   @id @default(uuid())
+  meterId     String
+  readingDate DateTime
+  reading     Float
+  readingType String?
+  operator    String?
+  note        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  meter       Meter    @relation(fields: [meterId], references: [id], onDelete: Cascade)
+}
+
+model Bill {
+  id            String      @id @default(uuid())
+  propertyId    String
+  billingMonth  String
+  dueDate       DateTime
+  rentAmount    Float       @default(0)
+  electricityAmount Float  @default(0)
+  waterAmount   Float       @default(0)
+  totalAmount   Float       @default(0)
+  paidAmount    Float       @default(0)
+  status        String      @default("PENDING")
+  paidDate      DateTime?
+  note          String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  property      Property     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  items         BillItem[]
+  reminders     Reminder[]
+  receipt       Receipt?
+}
+
+model BillItem {
+  id          String   @id @default(uuid())
+  billId      String
+  type        String
+  description String?
+  unit        String?
+  quantity    Float?
+  unitPrice   Float?
+  amount      Float
+  tierDetails String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  bill        Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+}
+
+model Receipt {
+  id          String   @id @default(uuid())
+  billId      String   @unique
+  receiptNo   String   @unique
+  amount      Float
+  paidDate    DateTime
+  payer       String?
+  paymentMethod String?
+  note        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  bill        Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+}
+
+model Reminder {
+  id             String          @id @default(uuid())
+  billId         String
+  reminderDate   DateTime
+  method         String
+  status         String          @default("PENDING")
+  responseDate   DateTime?
+  response       String?
+  operator       String?
+  note           String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  bill           Bill            @relation(fields: [billId], references: [id], onDelete: Cascade)
+}
+
+model RepairRequest {
+  id             String        @id @default(uuid())
+  residentId     String?
+  propertyId     String?
+  title          String
+  description    String
+  contactName    String?
+  contactPhone   String?
+  status         String        @default("PENDING")
+  priority       String        @default("normal")
+  assignedTo     String?
+  scheduledDate  DateTime?
+  completedDate  DateTime?
+  resolution     String?
+  notes          String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  resident       Resident?     @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  property       Property?     @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+}
