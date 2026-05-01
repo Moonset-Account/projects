@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum CertificateStatus {
+  PENDING
+  AUTHENTIC
+  FAKE
+  REVOKED
+}
+
+enum UserRole {
+  ADMIN
+  APPRAISER
+  VIEWER
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  passwordHash  String
+  role          UserRole  @default(APPRAISER)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  certificates  Certificate[]
+  auditLogs     AuditLog[]
+  
+  @@map("users")
+}
+
+model CertificateTemplate {
+  id            String    @id @default(cuid())
+  name          String
+  description   String?
+  layout        Json
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  certificates  Certificate[]
+  
+  @@map("certificate_templates")
+}
+
+model Certificate {
+  id              String              @id @default(cuid())
+  certificateNumber String           @unique
+  status          CertificateStatus   @default(PENDING)
+  
+  itemBrand       String
+  itemModel       String?
+  itemSerialNumber String?
+  itemCategory    String?
+  itemDescription String?
+  
+  overallConclusion String?
+  appraisalDate   DateTime?
+  expiresAt       DateTime?
+  
+  templateId      String?
+  template        CertificateTemplate?  @relation(fields: [templateId], references: [id])
+  
+  appraiserId     String?
+  appraiser       User?               @relation(fields: [appraiserId], references: [id])
+  
+  qrCodeUrl       String?
+  watermarkText   String?   @default("鉴定证书")
+  
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  
+  inspectionPoints InspectionPoint[]
+  versions        CertificateVersion[]
+  auditLogs       AuditLog[]
+  
+  @@map("certificates")
+}
+
+model InspectionPoint {
+  id              String    @id @default(cuid())
+  certificateId   String
+  certificate     Certificate @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+  
+  name            String
+  description     String?
+  result          String?
+  isPass          Boolean?
+  orderIndex      Int       @default(0)
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  images          InspectionImage[]
+  
+  @@map("inspection_points")
+}
+
+model InspectionImage {
+  id              String    @id @default(cuid())
+  inspectionPointId String
+  inspectionPoint InspectionPoint @relation(fields: [inspectionPointId], references: [id], onDelete: Cascade)
+  
+  imageUrl        String
+  thumbnailUrl    String?
+  caption         String?
+  
+  createdAt       DateTime  @default(now())
+  
+  annotations     ImageAnnotation[]
+  
+  @@map("inspection_images")
+}
+
+model ImageAnnotation {
+  id              String    @id @default(cuid())
+  imageId         String
+  image           InspectionImage @relation(fields: [imageId], references: [id], onDelete: Cascade)
+  
+  x               Float
+  y               Float
+  width           Float?
+  height          Float?
+  text            String
+  color           String    @default("#EF4444")
+  
+  createdAt       DateTime  @default(now())
+  
+  @@map("image_annotations")
+}
+
+model CertificateVersion {
+  id              String    @id @default(cuid())
+  certificateId   String
+  certificate     Certificate @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+  
+  versionNumber   Int
+  status          CertificateStatus
+  snapshot        Json
+  
+  createdBy       String?
+  createdAt       DateTime  @default(now())
+  
+  @@map("certificate_versions")
+  @@unique([certificateId, versionNumber])
+}
+
+model AuditLog {
+  id              String    @id @default(cuid())
+  certificateId   String?
+  certificate     Certificate? @relation(fields: [certificateId], references: [id])
+  
+  userId          String?
+  user            User?     @relation(fields: [userId], references: [id])
+  
+  action          String
+  details         Json?
+  ipAddress       String?
+  
+  createdAt       DateTime  @default(now())
+  
+  @@map("audit_logs")
+}
