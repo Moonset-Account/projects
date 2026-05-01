@@ -1,0 +1,203 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Nanny {
+  id           String     @id @default(uuid())
+  name         String
+  phone        String
+  idCard       String     @unique
+  age          Int
+  gender       String
+  avatar       String?
+  address      String?
+  experience   Int        @default(0)
+  education    String?
+  certificate  String?
+  
+  skills       String[]   @default([])
+  riskTags     String[]   @default([])
+  
+  ocrResult    OcrResult? @relation(fields: [ocrResultId], references: [id])
+  ocrResultId  String?    @unique
+  
+  medicalExam  MedicalExam?
+  evaluations  Evaluation[]
+  interviews   Interview[]
+  
+  status       NannyStatus @default(PENDING)
+  
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model OcrResult {
+  id           String   @id @default(uuid())
+  nanny        Nanny    @relation(fields: [nannyId], references: [id])
+  nannyId      String   @unique
+  
+  extractedName     String?
+  extractedPhone    String?
+  extractedIdCard   String?
+  extractedAge      Int?
+  extractedExperience Int?
+  extractedSkills   String[] @default([])
+  
+  verifiedName     Boolean?
+  verifiedPhone    Boolean?
+  verifiedIdCard   Boolean?
+  verifiedAge      Boolean?
+  verifiedExperience Boolean?
+  verifiedSkills   Boolean?
+  
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model MedicalExam {
+  id           String   @id @default(uuid())
+  nanny        Nanny    @relation(fields: [nannyId], references: [id])
+  nannyId      String   @unique
+  
+  examDate     DateTime?
+  hospital     String?
+  bloodType    String?
+  height       Float?
+  weight       Float?
+  
+  documents    MedicalDocument[]
+  scores       MedicalScore[]
+  
+  overallStatus MedicalStatus @default(PENDING)
+  
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model MedicalDocument {
+  id           String      @id @default(uuid())
+  medicalExam  MedicalExam @relation(fields: [medicalExamId], references: [id])
+  medicalExamId String
+  
+  type         DocumentType
+  name         String
+  url          String
+  status       DocumentStatus @default(PENDING)
+  
+  uploadedAt   DateTime    @default(now())
+}
+
+model MedicalScore {
+  id           String      @id @default(uuid())
+  medicalExam  MedicalExam @relation(fields: [medicalExamId], references: [id])
+  medicalExamId String
+  
+  category     String
+  score        Int
+  maxScore     Int      @default(10)
+  note         String?
+  
+  createdAt    DateTime @default(now())
+}
+
+model Evaluation {
+  id           String   @id @default(uuid())
+  nanny        Nanny    @relation(fields: [nannyId], references: [id])
+  nannyId      String
+  
+  customerName String
+  customerPhone String?
+  servicePeriod String?
+  rating       Int
+  comment      String?
+  
+  tags         String[] @default([])
+  
+  createdAt    DateTime @default(now())
+}
+
+model Interview {
+  id           String   @id @default(uuid())
+  nanny        Nanny    @relation(fields: [nannyId], references: [id])
+  nannyId      String
+  
+  title        String
+  customerName String?
+  customerPhone String?
+  
+  scheduledAt  DateTime?
+  actualAt     DateTime?
+  location     String?
+  
+  status       InterviewStatus @default(SCHEDULED)
+  
+  feedback     Feedback?
+  
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Feedback {
+  id           String    @id @default(uuid())
+  interview    Interview @relation(fields: [interviewId], references: [id])
+  interviewId  String    @unique
+  
+  overallRating Int
+  strengths    String[]  @default([])
+  weaknesses   String[]  @default([])
+  comments     String?
+  
+  skillsScore  Int
+  communicationScore Int
+  attitudeScore Int
+  experienceScore Int
+  
+  recommended  Boolean
+  
+  createdAt    DateTime  @default(now())
+}
+
+enum NannyStatus {
+  PENDING
+  VERIFYING
+  VERIFIED
+  REJECTED
+  AVAILABLE
+  BUSY
+}
+
+enum MedicalStatus {
+  PENDING
+  REVIEWING
+  APPROVED
+  REJECTED
+}
+
+enum DocumentType {
+  ID_CARD
+  HEALTH_CERT
+  BLOOD_TEST
+  XRAY
+  OTHER
+}
+
+enum DocumentStatus {
+  PENDING
+  REVIEWING
+  APPROVED
+  REJECTED
+}
+
+enum InterviewStatus {
+  SCHEDULED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
