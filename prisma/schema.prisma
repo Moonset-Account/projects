@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ScrapStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum SettlementStatus {
+  DRAFT
+  CONFIRMED
+  PAID
+  CANCELLED
+}
+
+model ScrapCategory {
+  id              String    @id @default(cuid())
+  name            String
+  code            String    @unique
+  unit            String    @default("kg")
+  description     String?
+  status          ScrapStatus @default(ACTIVE)
+  displayOrder    Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  priceConfigs    PriceConfig[]
+  weighingRecords WeighingRecord[]
+
+  @@unique([code])
+}
+
+model PriceConfig {
+  id              String     @id @default(cuid())
+  categoryId      String
+  basePrice       Decimal    @db.Decimal(12, 2)
+  effectiveDate   DateTime
+  isActive        Boolean    @default(true)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  category        ScrapCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  rebateRules     RebateRule[]
+  weighingRecords WeighingRecord[]
+
+  @@index([categoryId, effectiveDate])
+}
+
+model RebateRule {
+  id              String    @id @default(cuid())
+  priceConfigId   String
+  minWeight       Decimal   @db.Decimal(12, 2)
+  maxWeight       Decimal?  @db.Decimal(12, 2)
+  rebateAmount    Decimal   @db.Decimal(12, 2)
+  rebateType      String    @default("per_kg")
+  createdAt       DateTime  @default(now())
+
+  priceConfig     PriceConfig @relation(fields: [priceConfigId], references: [id], onDelete: Cascade)
+}
+
+model WeighingRecord {
+  id              String         @id @default(cuid())
+  recordNo        String         @unique
+  categoryId      String
+  priceConfigId   String?
+  vehicleNo       String?
+  driverName      String?
+  tareWeight      Decimal        @db.Decimal(12, 2)
+  grossWeight     Decimal        @db.Decimal(12, 2)
+  netWeight       Decimal        @db.Decimal(12, 2)
+  unitPrice       Decimal        @db.Decimal(12, 2)
+  totalAmount     Decimal        @db.Decimal(12, 2)
+  rebateAmount    Decimal        @default(0) @db.Decimal(12, 2)
+  finalAmount     Decimal        @db.Decimal(12, 2)
+  weighingTime    DateTime       @default(now())
+  operatorName    String?
+  notes           String?
+  status          String         @default("completed")
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  category        ScrapCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  priceConfig     PriceConfig?   @relation(fields: [priceConfigId], references: [id], onDelete: SetNull)
+  settlements     Settlement[]
+
+  @@unique([recordNo])
+  @@index([weighingTime])
+}
+
+model Settlement {
+  id              String           @id @default(cuid())
+  settlementNo    String           @unique
+  recordId        String
+  customerName    String?
+  customerPhone   String?
+  idCardNo        String?
+  bankName        String?
+  bankAccount     String?
+  totalWeight     Decimal          @db.Decimal(12, 2)
+  totalAmount     Decimal          @db.Decimal(12, 2)
+  rebateAmount    Decimal          @default(0) @db.Decimal(12, 2)
+  finalAmount     Decimal          @db.Decimal(12, 2)
+  paymentMethod   String           @default("cash")
+  status          SettlementStatus @default(DRAFT)
+  settlementTime  DateTime?
+  operatorName    String?
+  notes           String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  weighingRecord  WeighingRecord   @relation(fields: [recordId], references: [id], onDelete: Restrict)
+
+  @@unique([settlementNo])
+  @@index([settlementTime])
+}
+
+model PriceHistory {
+  id              String    @id @default(cuid())
+  categoryId      String
+  oldPrice        Decimal   @db.Decimal(12, 2)
+  newPrice        Decimal   @db.Decimal(12, 2)
+  changedBy       String?
+  changeReason    String?
+  effectiveDate   DateTime
+  createdAt       DateTime  @default(now())
+}
