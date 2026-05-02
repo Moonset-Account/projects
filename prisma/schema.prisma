@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CaseStatus {
+  PENDING
+  VALIDATED
+  PRINTING
+  PRINTED
+  SHIPPED
+  DELIVERED
+  ERROR
+}
+
+enum PrintJobStatus {
+  PENDING
+  PRINTING
+  COMPLETED
+  FAILED
+  RETRYING
+}
+
+enum PrinterStatus {
+  ONLINE
+  OFFLINE
+  BUSY
+  ERROR
+}
+
+model LawCase {
+  id              String      @id @default(cuid())
+  caseNumber      String      @unique
+  debtorName      String
+  debtorIdCard    String?
+  debtorPhone     String?
+  debtorAddress   String?
+  loanAmount      Decimal
+  overdueAmount   Decimal
+  overdueDays     Int
+  interestRate    Decimal?
+  loanDate        DateTime?
+  lastRepaymentDate DateTime?
+  caseStatus      CaseStatus  @default(PENDING)
+  validationErrors Json?
+  importBatchId   String?
+  printJobId      String?
+  logisticsId     String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  importBatch     ImportBatch? @relation(fields: [importBatchId], references: [id])
+  printJob        PrintJob?    @relation(fields: [printJobId], references: [id])
+  logistics       Logistics?   @relation(fields: [logisticsId], references: [id])
+  
+  @@index([caseNumber])
+  @@index([debtorName])
+  @@index([caseStatus])
+  @@index([importBatchId])
+}
+
+model ImportBatch {
+  id              String      @id @default(cuid())
+  fileName        String
+  totalCount      Int
+  validCount      Int         @default(0)
+  invalidCount    Int         @default(0)
+  status          String      @default("PROCESSING")
+  fieldMapping    Json?
+  errors          Json?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  cases           LawCase[]
+  
+  @@index([createdAt])
+}
+
+model Printer {
+  id              String        @id @default(cuid())
+  name            String
+  model           String?
+  ipAddress       String?
+  status          PrinterStatus @default(ONLINE)
+  paperCapacity   Int?          @default(500)
+  paperRemaining  Int?          @default(500)
+  lastPrintTime   DateTime?
+  errorMessage    String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  printJobs       PrintJob[]
+}
+
+model PrintJob {
+  id              String           @id @default(cuid())
+  batchName       String?
+  totalPages      Int              @default(0)
+  printedPages    Int              @default(0)
+  status          PrintJobStatus   @default(PENDING)
+  printerId       String?
+  errorMessage    String?
+  retryCount      Int              @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  printer         Printer?         @relation(fields: [printerId], references: [id])
+  cases           LawCase[]
+  logs            PrintLog[]
+}
+
+model PrintLog {
+  id              String           @id @default(cuid())
+  printJobId      String
+  caseId          String?
+  status          String
+  message         String?
+  createdAt       DateTime         @default(now())
+
+  printJob        PrintJob         @relation(fields: [printJobId], references: [id])
+}
+
+model Logistics {
+  id              String        @id @default(cuid())
+  trackingNumber  String        @unique
+  courier         String
+  status          String        @default("PENDING")
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+  currentLocation String?
+  statusHistory   Json?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  cases           LawCase[]
+}
