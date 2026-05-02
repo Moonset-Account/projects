@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Package {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  price       Decimal
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  orders      Order[]
+}
+
+model Order {
+  id               String        @id @default(uuid())
+  clientName       String
+  clientPhone      String
+  clientEmail      String?
+  shootDate        DateTime
+  shootLocation    String?
+  packageId        String
+  depositAmount    Decimal       @default(0)
+  depositPaid      Boolean       @default(false)
+  contractFileUrl  String?
+  contractFileName String?
+  notes            String?
+  status           String        @default("PENDING")
+  currentPhase     String        @default("BOOKED")
+  progressPercent  Int           @default(0)
+  deliveryUrl      String?
+  clientConfirmed  Boolean       @default(false)
+  totalPaid        Decimal       @default(0)
+  paymentDueDate   DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  
+  package          Package       @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  phases           Phase[]
+  deliverables     Deliverable[]
+  
+  @@index([shootDate])
+  @@index([status])
+  @@index([currentPhase])
+}
+
+model Phase {
+  id          String    @id @default(uuid())
+  name        String
+  orderId     String
+  startedAt   DateTime?
+  completedAt DateTime?
+  isActive    Boolean   @default(false)
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  @@unique([orderId, name])
+}
+
+model Deliverable {
+  id               String   @id @default(uuid())
+  name             String
+  orderId          String
+  url              String?
+  description      String?
+  isDelivered      Boolean  @default(false)
+  deliveredAt      DateTime?
+  clientReviewed   Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  
+  order            Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
