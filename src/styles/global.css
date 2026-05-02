@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 47.9 95.8% 53.1%;
+    --accent-foreground: 26 83.3% 14.1%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 224.3 76.3% 48%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-slate-800;
+  }
+  body {
+    @apply bg-slate-950 text-slate-100;
+  }
+}
+
+@layer components {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(217.2 32.6% 17.5%) transparent;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: hsl(217.2 32.6% 17.5%);
+    border-radius: 3px;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: hsl(217.2 32.6% 25%);
+  }
+
+  .dragging {
+    @apply opacity-50 scale-105;
+  }
+  
+  .drag-over {
+    @apply border-primary-500 bg-primary-500/10;
+  }
+  
+  .glass-panel {
+    @apply bg-slate-900/80 backdrop-blur-sm border border-slate-800;
+  }
+  
+  .card-hover {
+    @apply transition-all duration-200 hover:bg-slate-800/50 hover:border-slate-700;
+  }
+
+  .form-input {
+    @apply bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 
+           placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary-500 
+           focus:border-transparent transition-all duration-200;
+  }
+  
+  .form-select {
+    @apply bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 
+           focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent;
+  }
+
+  .btn-primary {
+    @apply bg-primary-500 hover:bg-primary-600 text-white font-medium px-4 py-2 rounded-lg 
+           transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
+           active:scale-95;
+  }
+  
+  .btn-secondary {
+    @apply bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium px-4 py-2 rounded-lg 
+           border border-slate-700 transition-all duration-200 disabled:opacity-50 
+           disabled:cursor-not-allowed active:scale-95;
+  }
+  
+  .btn-danger {
+    @apply bg-danger-500 hover:bg-danger-600 text-white font-medium px-4 py-2 rounded-lg 
+           transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
+           active:scale-95;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium;
+  }
+  
+  .badge-primary {
+    @apply bg-primary-500/20 text-primary-400;
+  }
+  
+  .badge-accent {
+    @apply bg-accent-500/20 text-accent-400;
+  }
+  
+  .badge-success {
+    @apply bg-success-500/20 text-success-400;
+  }
+  
+  .badge-danger {
+    @apply bg-danger-500/20 text-danger-400;
+  }
+
+  .panel {
+    @apply glass-panel rounded-xl overflow-hidden;
+  }
+  
+  .panel-header {
+    @apply px-4 py-3 border-b border-slate-800 flex items-center justify-between;
+  }
+  
+  .panel-body {
+    @apply p-4;
+  }
+}
