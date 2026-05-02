@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum BookCondition {
+  NEW
+  LIKE_NEW
+  VERY_GOOD
+  GOOD
+  ACCEPTABLE
+}
+
+enum BorrowStatus {
+  BORROWED
+  RETURNED
+  OVERDUE
+  LOST
+}
+
+model Book {
+  id              String        @id @default(uuid())
+  isbn            String        @unique
+  title           String
+  author          String
+  publisher       String?
+  publishDate     DateTime?
+  coverImage      String?
+  description     String?
+  category        String?
+  condition       BookCondition @default(GOOD)
+  conditionNote   String?
+  shelfLocation   String?
+  purchasePrice   Float?        @default(0)
+  sellingPrice    Float?        @default(0)
+  stock           Int           @default(1)
+  isAvailable     Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  borrowRecords   BorrowRecord[]
+
+  @@index([isbn])
+  @@index([title])
+  @@index([author])
+  @@index([isAvailable])
+}
+
+model Reader {
+  id              String        @id @default(uuid())
+  name            String
+  phone           String        @unique
+  email           String?
+  membershipDate  DateTime      @default(now())
+  points          Int           @default(0)
+  isActive        Boolean       @default(true)
+  notes           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  borrowRecords   BorrowRecord[]
+
+  @@index([phone])
+  @@index([name])
+}
+
+model BorrowRecord {
+  id              String        @id @default(uuid())
+  bookId          String
+  readerId        String
+  borrowDate      DateTime      @default(now())
+  dueDate         DateTime
+  returnDate      DateTime?
+  status          BorrowStatus  @default(BORROWED)
+  lateFee         Float         @default(0)
+  notes           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  book            Book          @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  reader          Reader        @relation(fields: [readerId], references: [id], onDelete: Cascade)
+
+  @@index([bookId])
+  @@index([readerId])
+  @@index([borrowDate])
+  @@index([dueDate])
+  @@index([status])
+}
