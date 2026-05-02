@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String
+  avatar    String?
+  
+  teacherClasses Class[] @relation("ClassTeacher")
+  parentChildren Child[] @relation("ChildParent")
+  
+  leaveApplications LeaveApplication[] @relation("LeaveRequester")
+  leaveApprovals    LeaveApplication[] @relation("LeaveApprover")
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Class {
+  id        String   @id @default(cuid())
+  name      String
+  teacherId String?
+  teacher   User?    @relation("ClassTeacher", fields: [teacherId], references: [id])
+  
+  children  Child[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Child {
+  id        String   @id @default(cuid())
+  name      String
+  avatar    String?
+  classId   String
+  class     Class    @relation(fields: [classId], references: [id])
+  parentId  String
+  parent    User     @relation("ChildParent", fields: [parentId], references: [id])
+  
+  allergies String
+  
+  attendances    Attendance[]
+  leaveApplications LeaveApplication[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Attendance {
+  id        String @id @default(cuid())
+  date      DateTime
+  status    String
+  childId   String
+  child     Child  @relation(fields: [childId], references: [id])
+  
+  remark       String?
+  recordedById String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([date, childId])
+}
+
+model LeaveApplication {
+  id        String @id @default(cuid())
+  childId   String
+  child     Child  @relation(fields: [childId], references: [id])
+  parentId  String
+  parent    User   @relation("LeaveRequester", fields: [parentId], references: [id])
+  
+  startDate DateTime
+  endDate   DateTime
+  reason    String
+  type      String
+  
+  status    String @default("PENDING")
+  
+  approverId    String?
+  approver      User?   @relation("LeaveApprover", fields: [approverId], references: [id])
+  approveRemark String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model MealWeek {
+  id        String   @id @default(cuid())
+  weekStart DateTime @unique
+  isCurrent Boolean  @default(false)
+  isPublished Boolean @default(false)
+  
+  meals     Meal[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Meal {
+  id          String  @id @default(cuid())
+  weekId      String
+  week        MealWeek @relation(fields: [weekId], references: [id])
+  dayOfWeek   Int
+  mealType    String
+  
+  name        String
+  description String?
+  ingredients String
+  nutrients   String
+  allergens   String
+  
+  imageUrl    String?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
