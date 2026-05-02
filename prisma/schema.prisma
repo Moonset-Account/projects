@@ -1,0 +1,184 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+enum ReturnReason {
+  QUALITY_ISSUE
+  WRONG_PRODUCT
+  WRONG_SIZE
+  DAMAGED_IN_TRANSIT
+  CUSTOMER_CHANGED_MIND
+  NOT_AS_DESCRIBED
+  MISSING_PARTS
+  EXPIRED
+  OTHER
+}
+
+enum TicketStatus {
+  CREATED
+  AWAITING_RETURN
+  IN_TRANSIT
+  DELIVERED_WAREHOUSE
+  UNDER_INSPECTION
+  INSPECTION_COMPLETED
+  PROCESSED
+  CANCELLED
+  REFUNDED
+  EXCHANGED
+}
+
+enum QualityRating {
+  EXCELLENT
+  GOOD
+  FAIR
+  POOR
+  UNACCEPTABLE
+}
+
+enum DispositionType {
+  RESTOCK
+  DISCOUNT
+  SCRAP
+  RETURN_TO_SUPPLIER
+  DONATE
+}
+
+enum DefectType {
+  SCRATCH
+  DENT
+  STAIN
+  TEAR
+  CRACK
+  MISSING_PART
+  FUNCTIONAL_ISSUE
+  COSMETIC
+  OTHER
+}
+
+model Ticket {
+  id              String             @id @default(cuid())
+  orderNumber     String
+  customerName    String
+  customerEmail   String?
+  customerPhone   String?
+  
+  productId       String
+  productName     String
+  productSku      String?
+  productImageUrl String?
+  purchasePrice   Decimal
+  
+  returnReason    ReturnReason
+  reasonDetails   String?
+  
+  trackingNumber  String?
+  logisticsCompany String?
+  
+  status          TicketStatus       @default(CREATED)
+  statusHistory   StatusHistoryEntry[]
+  
+  images          TicketImage[]
+  
+  inspection      Inspection?
+  
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  processedAt     DateTime?
+  
+  @@index([orderNumber])
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+}
+
+model StatusHistoryEntry {
+  id        String       @id @default(cuid())
+  ticketId  String
+  ticket    Ticket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  
+  status    TicketStatus
+  notes     String?
+  operator  String?
+  timestamp DateTime     @default(now())
+  
+  @@index([ticketId])
+  @@index([timestamp])
+}
+
+model TicketImage {
+  id              String              @id @default(cuid())
+  ticketId        String
+  ticket          Ticket              @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  
+  url             String
+  fileName        String
+  mimeType        String?
+  annotation      ImageAnnotation?
+  
+  createdAt       DateTime            @default(now())
+  
+  @@index([ticketId])
+}
+
+model ImageAnnotation {
+  id           String        @id @default(cuid())
+  imageId      String        @unique
+  image        TicketImage   @relation(fields: [imageId], references: [id], onDelete: Cascade)
+  
+  markings     DefectMarking[]
+  
+  overallNotes String?
+  
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model DefectMarking {
+  id              String       @id @default(cuid())
+  annotationId    String
+  annotation      ImageAnnotation @relation(fields: [annotationId], references: [id], onDelete: Cascade)
+  
+  defectType      DefectType
+  x               Float
+  y               Float
+  width           Float
+  height          Float
+  notes           String?
+  severity        Int?
+  
+  createdAt       DateTime     @default(now())
+}
+
+model Inspection {
+  id                String           @id @default(cuid())
+  ticketId          String           @unique
+  ticket            Ticket           @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  
+  qualityRating     QualityRating
+  inspectionNotes   String?
+  inspectorName     String?
+  
+  disposition       DispositionType
+  dispositionNotes  String?
+  
+  estimatedValue    Decimal?
+  costLoss          Decimal?
+  repairCost        Decimal?
+  
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  completedAt       DateTime?
+  
+  @@index([ticketId])
+  @@index([qualityRating])
+  @@index([disposition])
+  @@index([createdAt])
+}
