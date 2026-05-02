@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id          String    @id @default(cuid())
+  name        String
+  phone       String    @unique
+  avatar      String?
+  allergyNote String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  services    ServiceRecord[]
+  reminders   Reminder[]
+
+  @@index([phone])
+}
+
+model ServiceRecord {
+  id               String    @id @default(cuid())
+  customerId       String
+  styleName        String
+  styleImagesJson  String    @default("[]")
+  gelPolishCodesJson String  @default("[]")
+  notes            String?
+  price            Decimal   @default(0)
+  serviceDate      DateTime
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  customer         Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  reminders        Reminder[]
+
+  @@index([customerId])
+  @@index([serviceDate])
+}
+
+model Reminder {
+  id               String    @id @default(cuid())
+  customerId       String
+  serviceRecordId  String?
+  type             String    @default("CUSTOM")
+  scheduledDate    DateTime
+  status           String    @default("PENDING")
+  notes            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  customer         Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  serviceRecord    ServiceRecord?  @relation(fields: [serviceRecordId], references: [id], onDelete: SetNull)
+
+  @@index([customerId])
+  @@index([scheduledDate])
+  @@index([status])
+}
