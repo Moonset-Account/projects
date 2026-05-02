@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Supplier {
+  id        String    @id @default(uuid())
+  name      String
+  contact   String?
+  phone     String?
+  email     String?
+  address   String?
+  note      String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  purchaseRecords PurchaseRecord[]
+  flowerMaterials  FlowerMaterial[]
+}
+
+model FlowerMaterial {
+  id              String          @id @default(uuid())
+  name            String
+  category        String?
+  unit            String
+  minStockLevel  Float           @default(0)
+  currentStock    Float           @default(0)
+  unitPrice       Float?
+  supplierId      String?
+  note            String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  supplier         Supplier?         @relation(fields: [supplierId], references: [id])
+  bouquetRecipeItems BouquetRecipeItem[]
+  purchaseRecords    PurchaseRecord[]
+  wastageRecords   WastageRecord[]
+  inventoryTransactions InventoryTransaction[]
+}
+
+model BouquetRecipe {
+  id          String            @id @default(uuid())
+  name        String
+  description String?
+  price       Float?
+  imageUrl     String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  items       BouquetRecipeItem[]
+  orderItems  OrderItem[]
+}
+
+model BouquetRecipeItem {
+  id               String         @id @default(uuid())
+  bouquetRecipeId String
+  flowerMaterialId String
+  quantity         Float
+  note            String?
+
+  bouquetRecipe   BouquetRecipe   @relation(fields: [bouquetRecipeId], references: [id], onDelete: Cascade)
+  flowerMaterial  FlowerMaterial  @relation(fields: [flowerMaterialId], references: [id])
+}
+
+model Order {
+  id              String        @id @default(uuid())
+  orderNumber     String        @unique
+  customerName    String
+  customerPhone   String?
+  customerAddress String?
+  customerNote    String?
+  totalAmount     Float         @default(0)
+  deliveryTime    DateTime
+  status          String        @default("PENDING")
+  isUrgent        Boolean     @default(false)
+  labelPrinted    Boolean     @default(false)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  items           OrderItem[]
+}
+
+model OrderItem {
+  id               String         @id @default(uuid())
+  orderId          String
+  bouquetRecipeId  String?
+  customName       String?
+  quantity         Int          @default(1)
+  unitPrice        Float?
+  note             String?
+
+  order            Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  bouquetRecipe    BouquetRecipe? @relation(fields: [bouquetRecipeId], references: [id])
+}
+
+model PurchaseRecord {
+  id               String         @id @default(uuid())
+  flowerMaterialId String
+  supplierId       String?
+  quantity         Float
+  unitPrice        Float?
+  totalPrice       Float?
+  purchaseDate     DateTime     @default(now())
+  batchNumber      String?
+  expirationDate   DateTime?
+  note             String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  flowerMaterial  FlowerMaterial @relation(fields: [flowerMaterialId], references: [id])
+  supplier         Supplier?      @relation(fields: [supplierId], references: [id])
+}
+
+model WastageRecord {
+  id               String         @id @default(uuid())
+  flowerMaterialId String
+  quantity         Float
+  reason           String
+  wastageDate      DateTime     @default(now())
+  note             String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  flowerMaterial  FlowerMaterial @relation(fields: [flowerMaterialId], references: [id])
+}
+
+model InventoryTransaction {
+  id               String          @id @default(uuid())
+  flowerMaterialId String
+  type             String
+  quantity         Float
+  balance          Float
+  referenceType    String?
+  referenceId      String?
+  note             String?
+  createdAt        DateTime      @default(now())
+
+  flowerMaterial  FlowerMaterial @relation(fields: [flowerMaterialId], references: [id])
+}
