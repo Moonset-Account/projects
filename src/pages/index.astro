@@ -1,0 +1,11 @@
+---
+import { defineMiddleware } from 'astro:middleware';
+
+export const getStaticPaths = () => {
+  return [{ params: {} }];
+};
+
+export function GET() {
+  return Response.redirect('/timeline', 302);
+}
+---

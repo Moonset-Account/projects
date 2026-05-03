@@ -1,0 +1,592 @@
+---
+import { Layout } from '@/components/Layout';
+import { DeliveryBoard } from '@/components/DeliveryBoard';
+---
+
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>成片交付看板 - 婚礼摄影管理系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+    
+    <script type="module">
+      import React from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { useState } from 'react';
+      
+      const statusConfig = {
+        pending: { label: '待开始', color: 'bg-gray-100 text-gray-600', dot: 'bg-gray-400' },
+        in_progress: { label: '进行中', color: 'bg-blue-100 text-blue-700', dot: 'bg-blue-500' },
+        reviewing: { label: '审核中', color: 'bg-yellow-100 text-yellow-700', dot: 'bg-yellow-500' },
+        completed: { label: '已完成', color: 'bg-green-100 text-green-700', dot: 'bg-green-500' }
+      };
+
+      const retouchStatusConfig = {
+        original: { label: '原图', color: 'bg-gray-100 text-gray-600' },
+        in_progress: { label: '精修中', color: 'bg-blue-100 text-blue-700' },
+        completed: { label: '已精修', color: 'bg-green-100 text-green-700' }
+      };
+      
+      const App = () => {
+        const [perspective, setPerspective] = useState('team');
+        
+        const LayoutComponent = (props) => {
+          const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+          
+          return React.createElement('div', { className: 'min-h-screen bg-gray-50' },
+            React.createElement('header', { className: 'bg-white shadow-sm sticky top-0 z-50' },
+              React.createElement('div', { className: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8' },
+                React.createElement('div', { className: 'flex items-center justify-between h-16' },
+                  React.createElement('div', { className: 'flex items-center gap-3' },
+                    React.createElement('div', { 
+                      className: 'w-10 h-10 bg-gradient-to-br from-rose-400 to-rose-600 rounded-xl flex items-center justify-center' 
+                    },
+                      React.createElement('svg', { 
+                        className: 'w-6 h-6 text-white', 
+                        fill: 'none', 
+                        stroke: 'currentColor', 
+                        viewBox: '0 0 24 24' 
+                      },
+                        React.createElement('path', { 
+                          strokeLinecap: 'round', 
+                          strokeLinejoin: 'round', 
+                          strokeWidth: 2, 
+                          d: 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z' 
+                        })
+                      )
+                    ),
+                    React.createElement('div', { className: 'hidden sm:block' },
+                      React.createElement('h1', { className: 'text-lg font-semibold text-gray-800' }, '婚礼摄影管理系统'),
+                      React.createElement('p', { className: 'text-xs text-gray-500' }, '拍摄清单 · 成片交付')
+                    )
+                  ),
+                  React.createElement('nav', { className: 'hidden md:flex items-center gap-1' },
+                    React.createElement('a', { 
+                      href: '/timeline', 
+                      className: `px-4 py-2 rounded-lg text-sm font-medium transition-colors text-gray-600 hover:bg-gray-100` 
+                    }, '婚礼流程'),
+                    React.createElement('a', { 
+                      href: '/delivery', 
+                      className: `px-4 py-2 rounded-lg text-sm font-medium transition-colors bg-rose-50 text-rose-600` 
+                    }, '成片交付')
+                  ),
+                  React.createElement('div', { className: 'hidden lg:flex items-center gap-2 bg-gray-100 rounded-lg p-1' },
+                    React.createElement('button', {
+                      onClick: () => setPerspective('team'),
+                      className: `flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                        perspective === 'team' 
+                          ? 'bg-white shadow text-rose-600' 
+                          : 'text-gray-600 hover:text-gray-800'
+                      }`
+                    }, '团队视角'),
+                    React.createElement('button', {
+                      onClick: () => setPerspective('client'),
+                      className: `flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                        perspective === 'client' 
+                          ? 'bg-white shadow text-rose-600' 
+                          : 'text-gray-600 hover:text-gray-800'
+                      }`
+                    }, '客户视角')
+                  ),
+                  React.createElement('button', {
+                    onClick: () => setMobileMenuOpen(!mobileMenuOpen),
+                    className: 'md:hidden p-2 rounded-lg hover:bg-gray-100'
+                  },
+                    React.createElement('svg', { className: 'w-6 h-6 text-gray-600', fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
+                      mobileMenuOpen ? 
+                        React.createElement('path', { strokeLinecap: 'round', strokeLinejoin: 'round', strokeWidth: 2, d: 'M6 18L18 6M6 6l12 12' }) :
+                        React.createElement('path', { strokeLinecap: 'round', strokeLinejoin: 'round', strokeWidth: 2, d: 'M4 6h16M4 12h16M4 18h16' })
+                    )
+                  )
+                ),
+                mobileMenuOpen && React.createElement('div', { className: 'md:hidden py-4 border-t border-gray-100' },
+                  React.createElement('nav', { className: 'flex flex-col gap-2 mb-4' },
+                    React.createElement('a', { href: '/timeline', className: 'px-4 py-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100' }, '📅 婚礼流程'),
+                    React.createElement('a', { href: '/delivery', className: 'px-4 py-3 rounded-lg text-sm font-medium bg-rose-50 text-rose-600' }, '📦 成片交付')
+                  ),
+                  React.createElement('div', { className: 'pt-4 border-t border-gray-100' },
+                    React.createElement('p', { className: 'text-xs text-gray-500 mb-2 px-4' }, '视角切换'),
+                    React.createElement('div', { className: 'px-4 flex items-center gap-2 bg-gray-100 rounded-lg p-1' },
+                      React.createElement('button', {
+                        onClick: () => { setPerspective('team'); setMobileMenuOpen(false); },
+                        className: `flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                          perspective === 'team' ? 'bg-white shadow text-rose-600' : 'text-gray-600 hover:text-gray-800'
+                        }`
+                      }, '团队视角'),
+                      React.createElement('button', {
+                        onClick: () => { setPerspective('client'); setMobileMenuOpen(false); },
+                        className: `flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                          perspective === 'client' ? 'bg-white shadow text-rose-600' : 'text-gray-600 hover:text-gray-800'
+                        }`
+                      }, '客户视角')
+                    )
+                  )
+                )
+              )
+            ),
+            React.createElement('main', { className: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6' },
+              props.children
+            ),
+            React.createElement('footer', { className: 'bg-white border-t border-gray-100 mt-auto' },
+              React.createElement('div', { className: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4' },
+                React.createElement('p', { className: 'text-center text-sm text-gray-500' }, 
+                  '© 2024 婚礼摄影管理系统 · 让每一个美好瞬间都被记录'
+                )
+              )
+            )
+          );
+        };
+        
+        const DeliveryBoardComponent = () => {
+          const [packages, setPackages] = React.useState([]);
+          const [selectedPackageId, setSelectedPackageId] = React.useState(null);
+          const [photos, setPhotos] = React.useState([]);
+          const [versions, setVersions] = React.useState([]);
+          const [feedback, setFeedback] = React.useState([]);
+          const [loading, setLoading] = React.useState(true);
+          const [error, setError] = React.useState(null);
+          const [activeTab, setActiveTab] = React.useState('photos');
+          const [newFeedback, setNewFeedback] = React.useState({ rating: 5, comment: '' });
+          const [submittingFeedback, setSubmittingFeedback] = React.useState(false);
+
+          React.useEffect(() => {
+            fetchPackages();
+          }, []);
+
+          const fetchPackages = async () => {
+            try {
+              setLoading(true);
+              setError(null);
+              const response = await fetch('/api/packages');
+              if (!response.ok) throw new Error('获取数据失败');
+              const data = await response.json();
+              setPackages(data);
+            } catch (err) {
+              setError('加载交付包失败，请重试');
+            } finally {
+              setLoading(false);
+            }
+          };
+
+          const fetchPackageDetails = async (packageId) => {
+            try {
+              setLoading(true);
+              const response = await fetch(`/api/packages?id=${packageId}`);
+              if (!response.ok) throw new Error('获取数据失败');
+              const data = await response.json();
+              setPhotos(data.photos);
+              setVersions(data.versions);
+              setFeedback(data.feedback);
+              setSelectedPackageId(packageId);
+              setActiveTab('photos');
+            } catch (err) {
+              setError('加载交付包详情失败，请重试');
+            } finally {
+              setLoading(false);
+            }
+          };
+
+          const updatePackageStatus = async (packageId, status) => {
+            if (perspective !== 'team') return;
+            
+            try {
+              const response = await fetch('/api/packages', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: packageId, status })
+              });
+              
+              if (response.ok) {
+                setPackages(packages.map(p => 
+                  p.id === packageId ? { ...p, status } : p
+                ));
+              }
+            } catch (err) {
+              setError('更新状态失败');
+            }
+          };
+
+          const togglePhotoSelection = async (photoId, currentStatus) => {
+            try {
+              const response = await fetch('/api/packages', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ photoId, selected: !currentStatus })
+              });
+              
+              if (response.ok) {
+                setPhotos(photos.map(p => 
+                  p.id === photoId ? { ...p, selectedByClient: !currentStatus } : p
+                ));
+              }
+            } catch (err) {
+              setError('更新选片状态失败');
+            }
+          };
+
+          const updateRetouchStatus = async (photoId, status) => {
+            if (perspective !== 'team') return;
+            
+            try {
+              const response = await fetch('/api/packages', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ photoId, retouchStatus: status })
+              });
+              
+              if (response.ok) {
+                setPhotos(photos.map(p => 
+                  p.id === photoId ? { ...p, retouchStatus: status } : p
+                ));
+              }
+            } catch (err) {
+              setError('更新精修状态失败');
+            }
+          };
+
+          const submitFeedback = async () => {
+            if (!selectedPackageId) return;
+            
+            try {
+              setSubmittingFeedback(true);
+              const response = await fetch('/api/packages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                  packageId: selectedPackageId, 
+                  rating: newFeedback.rating, 
+                  comment: newFeedback.comment,
+                  fromClient: true
+                })
+              });
+              
+              if (response.ok) {
+                setNewFeedback({ rating: 5, comment: '' });
+                const pkgResponse = await fetch(`/api/packages?id=${selectedPackageId}`);
+                const data = await pkgResponse.json();
+                setFeedback(data.feedback);
+              }
+            } catch (err) {
+              setError('提交反馈失败');
+            } finally {
+              setSubmittingFeedback(false);
+            }
+          };
+
+          const renderStars = (rating, interactive = false, onChange = null) => {
+            return React.createElement('div', { className: 'flex gap-1' },
+              [1, 2, 3, 4, 5].map(star => 
+                React.createElement('button', {
+                  key: star,
+                  type: 'button',
+                  onClick: interactive && onChange ? () => onChange(star) : undefined,
+                  className: interactive ? 'cursor-pointer hover:scale-110 transition-transform' : 'cursor-default'
+                },
+                  React.createElement('svg', { 
+                    className: `w-5 h-5 ${star <= rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'}`,
+                    viewBox: '0 0 24 24'
+                  },
+                    React.createElement('path', { d: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z' })
+                  )
+                )
+              )
+            );
+          };
+
+          if (loading && packages.length === 0) {
+            return React.createElement('div', { className: 'flex flex-col items-center justify-center py-12' },
+              React.createElement('div', { className: 'animate-spin rounded-full h-12 w-12 border-b-2 border-rose-500 mb-4' }),
+              React.createElement('p', { className: 'text-gray-500 text-sm' }, '加载交付包中...')
+            );
+          }
+
+          if (error) {
+            return React.createElement('div', { className: 'flex flex-col items-center justify-center py-12 px-4 text-center' },
+              React.createElement('div', { className: 'w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-4' },
+                React.createElement('svg', { className: 'w-8 h-8 text-red-500', fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
+                  React.createElement('path', { strokeLinecap: 'round', strokeLinejoin: 'round', strokeWidth: 2, d: 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z' })
+                )
+              ),
+              React.createElement('h3', { className: 'text-gray-700 font-medium mb-2' }, '出错了'),
+              React.createElement('p', { className: 'text-gray-500 text-sm max-w-xs mb-4' }, error),
+              React.createElement('button', { onClick: fetchPackages, className: 'px-4 py-2 bg-rose-500 text-white rounded-lg hover:bg-rose-600 transition-colors text-sm' }, '重试')
+            );
+          }
+
+          if (packages.length === 0) {
+            return React.createElement('div', { className: 'flex flex-col items-center justify-center py-12 px-4 text-center' },
+              React.createElement('div', { className: 'w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4' },
+                React.createElement('svg', { className: 'w-8 h-8 text-gray-400', fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
+                  React.createElement('path', { strokeLinecap: 'round', strokeLinejoin: 'round', strokeWidth: 2, d: 'M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4' })
+                )
+              ),
+              React.createElement('h3', { className: 'text-gray-700 font-medium mb-2' }, '暂无交付包'),
+              React.createElement('p', { className: 'text-gray-500 text-sm max-w-xs' }, '还没有创建任何交付包，请添加交付包开始管理后期交付')
+            );
+          }
+
+          return React.createElement('div', { className: 'space-y-6' },
+            React.createElement('div', { className: 'bg-white rounded-xl shadow-sm border border-gray-100 p-4' },
+              React.createElement('h2', { className: 'text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2' }, '交付包看板'),
+              React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4' },
+                ['pending', 'in_progress', 'reviewing', 'completed'].map(status => 
+                  React.createElement('div', { key: status, className: 'bg-gray-50 rounded-lg p-3' },
+                    React.createElement('div', { className: 'flex items-center gap-2 mb-3' },
+                      React.createElement('div', { className: `w-2.5 h-2.5 rounded-full ${statusConfig[status].dot}` }),
+                      React.createElement('span', { className: `text-sm font-medium ${statusConfig[status].color}` }, statusConfig[status].label),
+                      React.createElement('span', { className: 'text-xs text-gray-500 bg-white px-2 py-0.5 rounded-full' }, 
+                        packages.filter(p => p.status === status).length
+                      )
+                    ),
+                    React.createElement('div', { className: 'space-y-2' },
+                      packages.filter(p => p.status === status).map(pkg => 
+                        React.createElement('div', { 
+                          key: pkg.id,
+                          onClick: () => fetchPackageDetails(pkg.id),
+                          className: `bg-white rounded-lg p-3 cursor-pointer transition-all hover:shadow-md border-2 ${
+                            selectedPackageId === pkg.id ? 'border-rose-500 shadow-md' : 'border-transparent'
+                          }`
+                        },
+                          React.createElement('h4', { className: 'font-medium text-sm text-gray-800 mb-1' }, pkg.name),
+                          React.createElement('p', { className: 'text-xs text-gray-500 mb-2 line-clamp-2' }, pkg.description),
+                          React.createElement('div', { className: 'flex items-center justify-between' },
+                            pkg.downloadUrl ? 
+                              React.createElement('span', { className: 'text-xs text-green-600 flex items-center gap-1' }, '可下载') :
+                              React.createElement('span', { className: 'text-xs text-gray-400 flex items-center gap-1' }, '暂未生成'),
+                            perspective === 'team' && React.createElement('select', {
+                              value: pkg.status,
+                              onChange: (e) => updatePackageStatus(pkg.id, e.target.value),
+                              onClick: (e) => e.stopPropagation(),
+                              className: 'text-xs border border-gray-200 rounded px-2 py-1 bg-white'
+                            },
+                              React.createElement('option', { value: 'pending' }, '待开始'),
+                              React.createElement('option', { value: 'in_progress' }, '进行中'),
+                              React.createElement('option', { value: 'reviewing' }, '审核中'),
+                              React.createElement('option', { value: 'completed' }, '已完成')
+                            )
+                          )
+                        )
+                      )
+                    )
+                  )
+                )
+              )
+            ),
+            selectedPackageId && React.createElement('div', { className: 'bg-white rounded-xl shadow-sm border border-gray-100' },
+              React.createElement('div', { className: 'border-b border-gray-100' },
+                React.createElement('div', { className: 'flex' },
+                  [
+                    { key: 'photos', label: '照片选片', icon: '🖼️' },
+                    { key: 'versions', label: '版本记录', icon: '📋' },
+                    { key: 'feedback', label: '满意度反馈', icon: '💬' }
+                  ].map(tab => 
+                    React.createElement('button', {
+                      key: tab.key,
+                      onClick: () => setActiveTab(tab.key),
+                      className: `flex items-center gap-2 px-6 py-3 text-sm font-medium transition-colors border-b-2 ${
+                        activeTab === tab.key ? 'text-rose-600 border-rose-600' : 'text-gray-500 border-transparent hover:text-gray-700'
+                      }`
+                    }, tab.icon, tab.label)
+                  )
+                )
+              ),
+              React.createElement('div', { className: 'p-4' },
+                activeTab === 'photos' && React.createElement('div', null,
+                  React.createElement('div', { className: 'flex items-center justify-between mb-4' },
+                    React.createElement('div', { className: 'flex items-center gap-4' },
+                      React.createElement('span', { className: 'text-sm text-gray-600' },
+                        '已选 ', 
+                        React.createElement('span', { className: 'font-semibold text-rose-600' }, photos.filter(p => p.selectedByClient).length),
+                        ' / ', photos.length, ' 张'
+                      ),
+                      perspective === 'team' && React.createElement('div', { className: 'flex gap-2' },
+                        React.createElement('span', { className: 'text-xs px-2 py-1 rounded bg-gray-100 text-gray-600' }, 
+                          '原图: ', photos.filter(p => p.retouchStatus === 'original').length
+                        ),
+                        React.createElement('span', { className: 'text-xs px-2 py-1 rounded bg-blue-100 text-blue-700' }, 
+                          '精修中: ', photos.filter(p => p.retouchStatus === 'in_progress').length
+                        ),
+                        React.createElement('span', { className: 'text-xs px-2 py-1 rounded bg-green-100 text-green-700' }, 
+                          '已精修: ', photos.filter(p => p.retouchStatus === 'completed').length
+                        )
+                      )
+                    )
+                  ),
+                  loading ? React.createElement('div', { className: 'flex flex-col items-center justify-center py-12' },
+                    React.createElement('div', { className: 'animate-spin rounded-full h-12 w-12 border-b-2 border-rose-500 mb-4' }),
+                    React.createElement('p', { className: 'text-gray-500 text-sm' }, '加载照片中...')
+                  ) : photos.length === 0 ? React.createElement('div', { className: 'flex flex-col items-center justify-center py-12 px-4 text-center' },
+                    React.createElement('div', { className: 'w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4' },
+                      React.createElement('svg', { className: 'w-8 h-8 text-gray-400', fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
+                        React.createElement('path', { strokeLinecap: 'round', strokeLinejoin: 'round', strokeWidth: 2, d: 'M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4' })
+                      )
+                    ),
+                    React.createElement('h3', { className: 'text-gray-700 font-medium mb-2' }, '暂无照片'),
+                    React.createElement('p', { className: 'text-gray-500 text-sm max-w-xs' }, '该交付包还没有添加任何照片')
+                  ) : React.createElement('div', { className: 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4' },
+                    photos.map(photo => 
+                      React.createElement('div', { 
+                        key: photo.id,
+                        className: `relative group rounded-lg overflow-hidden border-2 transition-all ${
+                          photo.selectedByClient ? 'border-rose-500 shadow-lg' : 'border-gray-200 hover:border-gray-300'
+                        }`
+                      },
+                        React.createElement('button', {
+                          onClick: () => togglePhotoSelection(photo.id, photo.selectedByClient),
+                          className: 'absolute top-2 left-2 z-10 w-6 h-6 rounded-full bg-white shadow-md flex items-center justify-center hover:scale-110 transition-transform'
+                        },
+                          photo.selectedByClient ? 
+                            React.createElement('svg', { className: 'w-4 h-4 text-rose-500', fill: 'currentColor', viewBox: '0 0 24 24' },
+                              React.createElement('path', { d: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z' })
+                            ) :
+                            React.createElement('div', { className: 'w-3 h-3 rounded border-2 border-gray-300' })
+                        ),
+                        perspective === 'team' && React.createElement('span', { 
+                          className: `absolute top-2 right-2 z-10 text-xs px-2 py-0.5 rounded-full ${retouchStatusConfig[photo.retouchStatus].color}`
+                        }, retouchStatusConfig[photo.retouchStatus].label),
+                        React.createElement('div', { className: 'aspect-square bg-gray-100' },
+                          React.createElement('img', { 
+                            src: photo.thumbnailUrl, 
+                            alt: photo.title,
+                            className: 'w-full h-full object-cover',
+                            loading: 'lazy'
+                          })
+                        ),
+                        React.createElement('div', { className: 'p-2 bg-white' },
+                          React.createElement('p', { className: 'text-xs font-medium text-gray-700 truncate' }, photo.title),
+                          perspective === 'team' && React.createElement('select', {
+                            value: photo.retouchStatus,
+                            onChange: (e) => updateRetouchStatus(photo.id, e.target.value),
+                            className: 'mt-1 w-full text-xs border border-gray-200 rounded px-2 py-1'
+                          },
+                            React.createElement('option', { value: 'original' }, '原图'),
+                            React.createElement('option', { value: 'in_progress' }, '精修中'),
+                            React.createElement('option', { value: 'completed' }, '已精修')
+                          ),
+                          photo.notes && React.createElement('p', { 
+                            className: 'text-xs text-yellow-600 mt-1 truncate', 
+                            title: photo.notes 
+                          }, '💬 ', photo.notes)
+                        )
+                      )
+                    )
+                  )
+                ),
+                activeTab === 'versions' && React.createElement('div', null,
+                  loading ? React.createElement('div', { className: 'flex flex-col items-center justify-center py-12' },
+                    React.createElement('div', { className: 'animate-spin rounded-full h-12 w-12 border-b-2 border-rose-500 mb-4' }),
+                    React.createElement('p', { className: 'text-gray-500 text-sm' }, '加载版本记录中...')
+                  ) : versions.length === 0 ? React.createElement('div', { className: 'flex flex-col items-center justify-center py-12 px-4 text-center' },
+                    React.createElement('div', { className: 'w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4' },
+                      React.createElement('svg', { className: 'w-8 h-8 text-gray-400', fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
+                        React.createElement('path', { strokeLinecap: 'round', strokeLinejoin: 'round', strokeWidth: 2, d: 'M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4' })
+                      )
+                    ),
+                    React.createElement('h3', { className: 'text-gray-700 font-medium mb-2' }, '暂无版本记录'),
+                    React.createElement('p', { className: 'text-gray-500 text-sm max-w-xs' }, '该交付包还没有任何版本更新记录')
+                  ) : React.createElement('div', { className: 'space-y-4' },
+                    versions.map((version, index) => 
+                      React.createElement('div', { 
+                        key: version.id,
+                        className: 'relative pl-8 pb-6 last:pb-0'
+                      },
+                        index < versions.length - 1 && React.createElement('div', { 
+                          className: 'absolute left-3 top-8 w-0.5 h-full bg-gray-200'
+                        }),
+                        React.createElement('div', { 
+                          className: 'absolute left-0 top-1 w-7 h-7 rounded-full bg-rose-100 border-2 border-rose-300 flex items-center justify-center'
+                        },
+                          React.createElement('span', { className: 'text-xs font-bold text-rose-600' }, index + 1)
+                        ),
+                        React.createElement('div', { className: 'bg-gray-50 rounded-lg p-4' },
+                          React.createElement('div', { className: 'flex items-center justify-between mb-2' },
+                            React.createElement('div', { className: 'flex items-center gap-2' },
+                              React.createElement('span', { className: 'font-semibold text-gray-800' }, version.version),
+                              React.createElement('span', { className: 'text-xs text-gray-500 bg-white px-2 py-0.5 rounded' }, version.createdAt)
+                            ),
+                            version.downloadUrl && React.createElement('a', { 
+                              href: version.downloadUrl,
+                              className: 'flex items-center gap-1 text-sm text-rose-600 hover:text-rose-700'
+                            }, '下载')
+                          ),
+                          React.createElement('p', { className: 'text-sm text-gray-600' }, version.description)
+                        )
+                      )
+                    )
+                  )
+                ),
+                activeTab === 'feedback' && React.createElement('div', null,
+                  perspective === 'client' && React.createElement('div', { className: 'bg-gray-50 rounded-lg p-4 mb-6' },
+                    React.createElement('h4', { className: 'font-medium text-gray-800 mb-3' }, '提交反馈'),
+                    React.createElement('div', { className: 'space-y-3' },
+                      React.createElement('div', null,
+                        React.createElement('label', { className: 'text-sm text-gray-600 block mb-1' }, '评分'),
+                        renderStars(newFeedback.rating, true, (r) => setNewFeedback(prev => ({ ...prev, rating: r })))
+                      ),
+                      React.createElement('div', null,
+                        React.createElement('label', { className: 'text-sm text-gray-600 block mb-1' }, '评论'),
+                        React.createElement('textarea', {
+                          value: newFeedback.comment,
+                          onChange: (e) => setNewFeedback(prev => ({ ...prev, comment: e.target.value })),
+                          placeholder: '请输入您的反馈意见...',
+                          className: 'w-full text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500 resize-none',
+                          rows: 3
+                        })
+                      ),
+                      React.createElement('button', {
+                        onClick: submitFeedback,
+                        disabled: submittingFeedback,
+                        className: 'px-4 py-2 bg-rose-500 text-white text-sm rounded-lg hover:bg-rose-600 transition-colors disabled:opacity-50'
+                      }, submittingFeedback ? '提交中...' : '提交反馈')
+                    )
+                  ),
+                  loading ? React.createElement('div', { className: 'flex flex-col items-center justify-center py-12' },
+                    React.createElement('div', { className: 'animate-spin rounded-full h-12 w-12 border-b-2 border-rose-500 mb-4' }),
+                    React.createElement('p', { className: 'text-gray-500 text-sm' }, '加载反馈中...')
+                  ) : feedback.length === 0 ? React.createElement('div', { className: 'flex flex-col items-center justify-center py-12 px-4 text-center' },
+                    React.createElement('div', { className: 'w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4' },
+                      React.createElement('svg', { className: 'w-8 h-8 text-gray-400', fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
+                        React.createElement('path', { strokeLinecap: 'round', strokeLinejoin: 'round', strokeWidth: 2, d: 'M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4' })
+                      )
+                    ),
+                    React.createElement('h3', { className: 'text-gray-700 font-medium mb-2' }, '暂无反馈'),
+                    React.createElement('p', { className: 'text-gray-500 text-sm max-w-xs' }, '该交付包还没有收到任何反馈')
+                  ) : React.createElement('div', { className: 'space-y-4' },
+                    feedback.map((item) => 
+                      React.createElement('div', { 
+                        key: item.id,
+                        className: 'bg-gray-50 rounded-lg p-4'
+                      },
+                        React.createElement('div', { className: 'flex items-center justify-between mb-2' },
+                          React.createElement('div', { className: 'flex items-center gap-2' },
+                            renderStars(item.rating),
+                            React.createElement('span', { className: 'text-xs text-gray-500' }, item.createdAt)
+                          ),
+                          item.fromClient ? 
+                            React.createElement('span', { className: 'text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded' }, '来自客户') :
+                            React.createElement('span', { className: 'text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded' }, '来自团队')
+                        ),
+                        item.comment && React.createElement('p', { className: 'text-sm text-gray-700' }, item.comment)
+                      )
+                    )
+                  )
+                )
+              )
+            )
+          );
+        };
+        
+        const root = createRoot(document.getElementById('app'));
+        root.render(
+          React.createElement(LayoutComponent, null,
+            React.createElement(DeliveryBoardComponent, null)
+          )
+        );
+      </script>
+    </div>
+  </body>
+</html>
