@@ -1,0 +1,164 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Doctor {
+  id        Int       @id @default(autoincrement())
+  name      String
+  title     String?
+  specialty String
+  color     String
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  appointments Appointment[]
+}
+
+model Chair {
+  id          Int         @id @default(autoincrement())
+  name        String
+  room        String
+  position    Int?
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  appointments Appointment[]
+}
+
+model Patient {
+  id          Int       @id @default(autoincrement())
+  name        String
+  phone       String?
+  idCard      String?
+  age         Int?
+  gender      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  appointments Appointment[]
+}
+
+model Treatment {
+  id          Int       @id @default(autoincrement())
+  name        String
+  code        String
+  duration    Int
+  price       Decimal
+  color       String
+  description String?
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  appointments   Appointment[]
+  supplyPackages SupplyPackage[]
+}
+
+model Appointment {
+  id        Int       @id @default(autoincrement())
+  date      DateTime
+  startTime DateTime
+  endTime   DateTime
+  status    String    @default("scheduled")
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  doctorId   Int
+  doctor     Doctor     @relation(fields: [doctorId], references: [id])
+  chairId    Int
+  chair      Chair      @relation(fields: [chairId], references: [id])
+  patientId  Int
+  patient    Patient    @relation(fields: [patientId], references: [id])
+  treatmentId Int?
+  treatment  Treatment? @relation(fields: [treatmentId], references: [id])
+
+  deductionLogs DeductionLog[]
+}
+
+model Supply {
+  id          Int       @id @default(autoincrement())
+  name        String
+  code        String
+  unit        String
+  threshold   Int       @default(10)
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  batches       SupplyBatch[]
+  packageItems  SupplyPackageItem[]
+}
+
+model SupplyBatch {
+  id          Int       @id @default(autoincrement())
+  supplyId    Int
+  batchNo     String
+  quantity    Int
+  price       Decimal
+  expireDate  DateTime?
+  receivedAt  DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  supply Supply @relation(fields: [supplyId], references: [id])
+  deductionItems DeductionItem[]
+}
+
+model SupplyPackage {
+  id          Int       @id @default(autoincrement())
+  name        String
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  treatmentId  Int?
+  treatment    Treatment? @relation(fields: [treatmentId], references: [id])
+  items        SupplyPackageItem[]
+  deductionLogs DeductionLog[]
+}
+
+model SupplyPackageItem {
+  id              Int @id @default(autoincrement())
+  packageId       Int
+  supplyId        Int
+  quantity        Int
+
+  package SupplyPackage @relation(fields: [packageId], references: [id])
+  supply  Supply        @relation(fields: [supplyId], references: [id])
+
+  @@unique([packageId, supplyId])
+}
+
+model DeductionLog {
+  id            Int       @id @default(autoincrement())
+  appointmentId Int?
+  packageId     Int?
+  quantity      Int
+  totalPrice    Decimal
+  notes         String?
+  createdAt     DateTime  @default(now())
+
+  appointment Appointment?    @relation(fields: [appointmentId], references: [id])
+  package     SupplyPackage? @relation(fields: [packageId], references: [id])
+  items       DeductionItem[]
+}
+
+model DeductionItem {
+  id              Int       @id @default(autoincrement())
+  deductionLogId  Int
+  batchId         Int
+  quantity        Int
+  price           Decimal
+  totalPrice      Decimal
+
+  deductionLog DeductionLog @relation(fields: [deductionLogId], references: [id])
+  batch        SupplyBatch  @relation(fields: [batchId], references: [id])
+}
