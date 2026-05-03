@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Shelf {
+  id          String      @id @default(cuid())
+  code        String      @unique
+  zone        String
+  row         Int
+  col         Int
+  status      String      @default("ACTIVE")
+  description String?
+  inventory   Inventory?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([code])
+  @@index([zone, row, col])
+}
+
+model SKU {
+  id          String      @id @default(cuid())
+  skuCode     String      @unique
+  name        String
+  category    String
+  unit        String
+  description String?
+  inventories Inventory[]
+  orderItems  OrderItem[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([skuCode])
+  @@index([name])
+  @@index([category])
+}
+
+model Inventory {
+  id             String         @id @default(cuid())
+  shelfId        String         @unique
+  skuId          String?
+  quantity       Int            @default(0)
+  minThreshold   Int            @default(10)
+  maxCapacity    Int            @default(100)
+  lastRestockedAt DateTime?
+  shelf          Shelf          @relation(fields: [shelfId], references: [id], onDelete: Cascade)
+  sku            SKU?           @relation(fields: [skuId], references: [id], onDelete: SetNull)
+  pickingTasks   PickingTask[]
+  inventoryChecks InventoryCheck[]
+  abnormalTags   AbnormalTag[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([quantity])
+}
+
+model Order {
+  id           String       @id @default(cuid())
+  orderNo      String       @unique
+  customerName String
+  status       String       @default("PENDING")
+  priority     String       @default("NORMAL")
+  orderItems   OrderItem[]
+  pickingTasks PickingTask[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([orderNo])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id           String      @id @default(cuid())
+  orderId      String
+  skuId        String
+  requestedQty Int
+  pickedQty    Int         @default(0)
+  status       String      @default("PENDING")
+  order        Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sku          SKU         @relation(fields: [skuId], references: [id], onDelete: Cascade)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([orderId])
+}
+
+model PickingTask {
+  id          String     @id @default(cuid())
+  orderId     String
+  inventoryId String
+  pathOrder   Int        @default(0)
+  qty         Int
+  pickedQty   Int        @default(0)
+  status      String     @default("PENDING")
+  pickedAt    DateTime?
+  order       Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  inventory   Inventory  @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([orderId])
+  @@index([status])
+}
+
+model InventoryCheck {
+  id          String      @id @default(cuid())
+  inventoryId String
+  expectedQty Int
+  actualQty   Int
+  difference  Int
+  checkedBy   String?
+  status      String      @default("PENDING")
+  checkedAt   DateTime?
+  inventory   Inventory   @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([inventoryId])
+  @@index([status])
+}
+
+model AbnormalTag {
+  id          String       @id @default(cuid())
+  inventoryId String
+  type        String
+  description String?
+  status      String       @default("OPEN")
+  reportedBy  String?
+  resolvedAt  DateTime?
+  inventory   Inventory    @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([inventoryId])
+  @@index([status])
+}
