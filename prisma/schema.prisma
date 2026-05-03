@@ -1,0 +1,178 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum UserRole {
+  ADMIN
+  TEACHER
+  PARENT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LEAVE
+  MAKEUP
+  PENDING
+}
+
+enum NotificationStatus {
+  SENT
+  READ
+  FAILED
+}
+
+enum PackageStatus {
+  ACTIVE
+  EXPIRED
+  USED_UP
+  FROZEN
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  phone     String   @unique
+  role      UserRole @default(PARENT)
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  parent    Parent?
+  teacher   Teacher?
+}
+
+model Parent {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  students  Student[]
+  notifications Notification[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Teacher {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  classes   Class[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Student {
+  id          String   @id @default(uuid())
+  name        String
+  age         Int
+  gender      String
+  avatar      String?
+  parentId    String
+  parent      Parent   @relation(fields: [parentId], references: [id])
+  classId     String?
+  class       Class?   @relation(fields: [classId], references: [id])
+  packages    StudentPackage[]
+  attendances Attendance[]
+  leaves      LeaveRecord[]
+  makeups     MakeupClass[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Class {
+  id          String   @id @default(uuid())
+  name        String
+  dayOfWeek   Int
+  startTime   String
+  endTime     String
+  teacherId   String
+  teacher     Teacher  @relation(fields: [teacherId], references: [id])
+  students    Student[]
+  attendances Attendance[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PackageType {
+  id          String        @id @default(uuid())
+  name        String
+  totalClasses Int
+  price       Float
+  durationDays Int
+  description String?
+  isActive    Boolean       @default(true)
+  studentPackages StudentPackage[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model StudentPackage {
+  id            String        @id @default(uuid())
+  studentId     String
+  student       Student       @relation(fields: [studentId], references: [id])
+  packageTypeId String
+  packageType   PackageType   @relation(fields: [packageTypeId], references: [id])
+  purchaseDate  DateTime
+  expireDate    DateTime
+  totalClasses  Int
+  usedClasses   Int           @default(0)
+  status        PackageStatus @default(ACTIVE)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model Attendance {
+  id               String           @id @default(uuid())
+  classId          String
+  class            Class            @relation(fields: [classId], references: [id])
+  studentId        String
+  student          Student          @relation(fields: [classId], references: [id])
+  date             DateTime
+  status           AttendanceStatus @default(PENDING)
+  studentPackageId String?
+  notified         Boolean          @default(false)
+  notificationId   String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+}
+
+model LeaveRecord {
+  id          String   @id @default(uuid())
+  studentId   String
+  student     Student  @relation(fields: [studentId], references: [id])
+  date        DateTime
+  reason      String
+  isApproved  Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model MakeupClass {
+  id          String   @id @default(uuid())
+  studentId   String
+  student     Student  @relation(fields: [studentId], references: [id])
+  originalDate DateTime
+  makeupDate  DateTime
+  fromClassId String
+  toClassId   String
+  isCompleted Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Notification {
+  id        String             @id @default(uuid())
+  parentId  String
+  parent    Parent             @relation(fields: [parentId], references: [id])
+  title     String
+  content   String
+  type      String
+  status    NotificationStatus @default(SENT)
+  sentAt    DateTime           @default(now())
+  readAt    DateTime?
+  createdAt DateTime           @default(now())
+}
