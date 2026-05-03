@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Consultant {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  email     String?
+  avatar    String?
+  members   Member[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Member {
+  id                String              @id @default(cuid())
+  name              String
+  phone             String
+  email             String?
+  avatar            String?
+  gender            String?
+  birthDate         DateTime?
+  joinDate          DateTime            @default(now())
+  skinTags          String
+  totalSpent        Float               @default(0)
+  lastVisitDate     DateTime?
+  nextVisitDate     DateTime?
+  consultantId      String?
+  consultant        Consultant?         @relation(fields: [consultantId], references: [id])
+  treatmentPackages TreatmentPackage[]
+  careRecords       CareRecord[]
+  followUps         FollowUp[]
+  purchases         Purchase[]
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+}
+
+model Treatment {
+  id              String           @id @default(cuid())
+  name            String
+  description     String?
+  durationMinutes Int
+  price           Float
+  category        String
+  isActive        Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+model TreatmentPackage {
+  id                String       @id @default(cuid())
+  name              String
+  description       String?
+  totalSessions     Int
+  remainingSessions Int
+  originalPrice     Float
+  discountedPrice   Float?
+  purchaseDate      DateTime
+  validFrom         DateTime
+  validTo           DateTime?
+  memberId          String
+  member            Member       @relation(fields: [memberId], references: [id])
+  careRecords       CareRecord[]
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+}
+
+model CareRecord {
+  id                 String            @id @default(cuid())
+  memberId           String
+  member             Member            @relation(fields: [memberId], references: [id])
+  treatmentPackageId String?
+  treatmentPackage   TreatmentPackage? @relation(fields: [treatmentPackageId], references: [id])
+  treatmentName      String
+  date               DateTime
+  notes              String?
+  skinCondition      String?
+  productsUsed       String
+  nextReminder       DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+}
+
+model FollowUp {
+  id          String   @id @default(cuid())
+  memberId    String
+  member      Member   @relation(fields: [memberId], references: [id])
+  title       String
+  notes       String?
+  status      String   @default("pending")
+  priority    String   @default("normal")
+  scheduledAt DateTime
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Purchase {
+  id        String   @id @default(cuid())
+  memberId  String
+  member    Member   @relation(fields: [memberId], references: [id])
+  name      String
+  amount    Float
+  date      DateTime
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
