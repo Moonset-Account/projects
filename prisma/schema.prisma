@@ -1,0 +1,188 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id              String    @id @default(cuid())
+  name            String
+  email           String    @unique
+  phone           String?
+  role            String    @default("STAFF")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  pets            Pet[]
+  bookings        Booking[]
+  checklists      DailyChecklist[]
+  sentTransmissions   Transmission[] @relation("SentTransmissions")
+  receivedTransmissions Transmission[] @relation("ReceivedTransmissions")
+
+  @@map("users")
+}
+
+model Pet {
+  id              String    @id @default(cuid())
+  name            String
+  type            String    // DOG, CAT, OTHER
+  breed           String?
+  age             Int?
+  weight          Float?
+  gender          String?
+  ownerId         String
+  avatar          String?
+  notes           String?
+  
+  rabiesVaccineDate   DateTime?
+  dhppVaccineDate     DateTime?
+  otherVaccineNotes   String?
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  owner           User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  bookings        Booking[]
+  checklists      DailyChecklist[]
+
+  @@map("pets")
+}
+
+model Room {
+  id              String    @id @default(cuid())
+  name            String
+  number          Int       @unique
+  type            String    // STANDARD, DELUXE, SUITE, LUXURY
+  status          String    @default("AVAILABLE") // AVAILABLE, OCCUPIED, MAINTENANCE, RESERVED
+  description     String?
+  pricePerDay     Float
+  maxPets         Int       @default(1)
+  features        String?   // JSON array of features
+  image           String?
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  bookings        Booking[]
+
+  @@map("rooms")
+}
+
+model Booking {
+  id              String    @id @default(cuid())
+  petId           String
+  roomId          String
+  ownerId         String
+  checkInDate     DateTime
+  checkOutDate    DateTime
+  status          String    @default("PENDING") // PENDING, CONFIRMED, CHECKED_IN, CHECKED_OUT, CANCELLED
+  totalPrice      Float
+  depositPaid     Float     @default(0)
+  specialRequests String?
+  
+  feedingInstructions String?
+  medicationInstructions String?
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  pet             Pet       @relation(fields: [petId], references: [id], onDelete: Cascade)
+  room            Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  owner           User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  checklists      DailyChecklist[]
+  transmissions   Transmission[]
+
+  @@map("bookings")
+}
+
+model DailyChecklist {
+  id              String    @id @default(cuid())
+  bookingId       String
+  petId           String
+  staffId         String?
+  date            DateTime
+  
+  morningFed      Boolean   @default(false)
+  morningFoodAmount String?
+  morningWaterRefilled Boolean @default(false)
+  
+  noonFed         Boolean   @default(false)
+  noonFoodAmount  String?
+  noonWaterRefilled Boolean @default(false)
+  
+  eveningFed      Boolean   @default(false)
+  eveningFoodAmount String?
+  eveningWaterRefilled Boolean @default(false)
+  
+  nightFed        Boolean   @default(false)
+  nightFoodAmount String?
+  nightWaterRefilled Boolean @default(false)
+  
+  morningWalk     Boolean   @default(false)
+  morningWalkDuration Int?
+  eveningWalk     Boolean   @default(false)
+  eveningWalkDuration Int?
+  
+  morningBowel    String    @default("NONE") // NORMAL, SOFT, DIARRHEA, CONSTIPATED, NONE
+  eveningBowel    String    @default("NONE") // NORMAL, SOFT, DIARRHEA, CONSTIPATED, NONE
+  
+  healthStatus    String    @default("NORMAL") // NORMAL, MILD_ISSUE, SERIOUS_ISSUE, EMERGENCY
+  healthNotes     String?
+  hasAbnormality  Boolean   @default(false)
+  abnormalityDescription String?
+  
+  completedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  booking         Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  pet             Pet       @relation(fields: [petId], references: [id], onDelete: Cascade)
+  staff           User?     @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  photos          Photo[]
+  transmissions   Transmission[]
+
+  @@map("daily_checklists")
+}
+
+model Photo {
+  id              String    @id @default(cuid())
+  checklistId     String
+  url             String
+  caption         String?
+  takenAt         DateTime  @default(now())
+  isPrimary       Boolean   @default(false)
+  
+  createdAt       DateTime  @default(now())
+
+  checklist       DailyChecklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+
+  @@map("photos")
+}
+
+model Transmission {
+  id              String    @id @default(cuid())
+  bookingId       String
+  checklistId     String?
+  senderId        String
+  recipientId     String
+  
+  content         String?
+  status          String    @default("PENDING") // PENDING, SENT, VIEWED, ACKNOWLEDGED
+  
+  sentAt          DateTime?
+  viewedAt        DateTime?
+  acknowledgedAt  DateTime?
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  booking         Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  checklist       DailyChecklist? @relation(fields: [checklistId], references: [id], onDelete: SetNull)
+  sender          User      @relation("SentTransmissions", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient       User      @relation("ReceivedTransmissions", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@map("transmissions")
+}
