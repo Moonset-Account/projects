@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  name          String
+  phone         String    @unique
+  role          String    @default("RESIDENT")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  addresses     Address[]
+  orders        Order[]
+  pointsHistory PointsHistory[]
+  
+  @@map("users")
+}
+
+model Address {
+  id          String   @id @default(uuid())
+  userId      String
+  isDefault   Boolean  @default(false)
+  building    String
+  unit        String
+  roomNumber  String
+  contactName String
+  contactPhone String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders      Order[]
+  
+  @@map("addresses")
+}
+
+model Category {
+  id           String  @id @default(uuid())
+  type         String  @unique
+  name         String
+  description  String
+  icon         String
+  pointsPerKg  Decimal
+  color        String
+  
+  orderItems   OrderItem[]
+  
+  @@map("categories")
+}
+
+model TimeSlot {
+  id          String  @id @default(uuid())
+  date        DateTime
+  startTime   String
+  endTime     String
+  maxOrders   Int     @default(5)
+  currentOrders Int   @default(0)
+  isAvailable Boolean @default(true)
+  
+  orders      Order[]
+  
+  @@unique([date, startTime, endTime])
+  @@map("time_slots")
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  orderNumber     String      @unique
+  userId          String
+  addressId       String
+  timeSlotId      String?
+  status          String      @default("PENDING")
+  totalWeight     Decimal?
+  totalPoints     Decimal?
+  notes           String?
+  assignedTo      String?
+  exceptionNotes  String?
+  scheduledDate   DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  completedAt     DateTime?
+  
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  address         Address     @relation(fields: [addressId], references: [id], onDelete: Cascade)
+  timeSlot        TimeSlot?   @relation(fields: [timeSlotId], references: [id], onDelete: SetNull)
+  orderItems      OrderItem[]
+  
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String  @id @default(uuid())
+  orderId     String
+  categoryId  String
+  weight      Decimal
+  estimatedPoints Decimal
+  notes       String?
+  
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  
+  @@map("order_items")
+}
+
+model PointsHistory {
+  id          String  @id @default(uuid())
+  userId      String
+  points      Decimal
+  type        String
+  description String
+  orderId     String?
+  createdAt   DateTime @default(now())
+  
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("points_history")
+}
+
+model ExchangeItem {
+  id          String  @id @default(uuid())
+  name        String
+  description String
+  image       String
+  pointsCost  Decimal
+  stock       Int
+  isActive    Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  exchangeRecords ExchangeRecord[]
+  
+  @@map("exchange_items")
+}
+
+model ExchangeRecord {
+  id              String  @id @default(uuid())
+  userId          String
+  exchangeItemId  String
+  pointsSpent     Decimal
+  status          String  @default("PENDING")
+  createdAt       DateTime @default(now())
+  deliveredAt     DateTime?
+  
+  exchangeItem    ExchangeItem @relation(fields: [exchangeItemId], references: [id], onDelete: Cascade)
+  
+  @@map("exchange_records")
+}
