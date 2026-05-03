@@ -1,0 +1,177 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// 咖啡豆信息模型
+model CoffeeBean {
+  id              String        @id @default(cuid())
+  name            String
+  origin          String
+  variety         String?
+  process         String?
+  altitude        String?
+  flavorProfile   String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  batches         RoastBatch[]
+  
+  @@map("coffee_beans")
+}
+
+// 烘焙批次模型
+model RoastBatch {
+  id                String          @id @default(cuid())
+  batchNumber       String          @unique
+  beanId            String
+  greenWeight       Float
+  roastedWeight     Float?
+  weightLossPercent Float?
+  roastDate         DateTime        @default(now())
+  roasterName       String?
+  ambientTemp       Float?
+  humidity          Float?
+  notes             String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  bean              CoffeeBean      @relation(fields: [beanId], references: [id], onDelete: Cascade)
+  curvePoints       CurvePoint[]
+  keyNodes          KeyNode[]
+  cuppingScores     CuppingScore[]
+  inventory         Inventory?
+  
+  @@map("roast_batches")
+}
+
+// 烘焙曲线点模型
+model CurvePoint {
+  id          String     @id @default(cuid())
+  batchId     String
+  timeSeconds Int
+  temperature Float
+  createdAt   DateTime   @default(now())
+  batch       RoastBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  
+  @@map("curve_points")
+}
+
+// 关键节点模型
+model KeyNode {
+  id          String     @id @default(cuid())
+  batchId     String
+  nodeType    String     // 如: "first_crack_start", "first_crack_end", "second_crack_start", "drop"
+  timeSeconds Int
+  temperature Float
+  notes       String?
+  createdAt   DateTime   @default(now())
+  batch       RoastBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  
+  @@map("key_nodes")
+}
+
+// 杯测评分模型
+model CuppingScore {
+  id                  String          @id @default(cuid())
+  batchId             String
+  cuppingDate         DateTime        @default(now())
+  cupperName          String?
+  aroma               Float           @default(0)
+  flavor              Float           @default(0)
+  aftertaste          Float           @default(0)
+  acidity             Float           @default(0)
+  body                Float           @default(0)
+  uniformity          Float           @default(0)
+  cleanCup            Float           @default(0)
+  sweetness           Float           @default(0)
+  overall             Float           @default(0)
+  defects             Float           @default(0)
+  totalScore          Float           @default(0)
+  notes               String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  batch               RoastBatch      @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  flavorTags          FlavorTag[]
+  reRoastSuggestion   ReRoastSuggestion?
+  
+  @@map("cupping_scores")
+}
+
+// 风味标签模型
+model FlavorTag {
+  id             String       @id @default(cuid())
+  cuppingScoreId String
+  name           String
+  category       String?      // 如: "fruity", "floral", "nutty", "chocolate", "spicy", "caramel"
+  intensity      Int?         // 1-3
+  createdAt      DateTime     @default(now())
+  cuppingScore   CuppingScore @relation(fields: [cuppingScoreId], references: [id], onDelete: Cascade)
+  
+  @@map("flavor_tags")
+}
+
+// 库存模型
+model Inventory {
+  id              String        @id @default(cuid())
+  batchId         String        @unique
+  currentWeight   Float
+  reservedWeight  Float         @default(0)
+  availableWeight Float?
+  status          String        @default("available") // available, low_stock, out_of_stock, reserved
+  location        String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  batch           RoastBatch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  orders          OrderItem[]
+  
+  @@map("inventory")
+}
+
+// 订单模型
+model Order {
+  id              String        @id @default(cuid())
+  orderNumber     String        @unique
+  customerName    String?
+  orderDate       DateTime      @default(now())
+  status          String        @default("pending") // pending, confirmed, shipped, delivered, cancelled
+  totalAmount     Float?
+  notes           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  items           OrderItem[]
+  
+  @@map("orders")
+}
+
+// 订单项模型
+model OrderItem {
+  id           String    @id @default(cuid())
+  orderId      String
+  inventoryId  String
+  quantity     Float
+  unitPrice    Float?
+  createdAt    DateTime  @default(now())
+  order        Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  inventory    Inventory @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  
+  @@map("order_items")
+}
+
+// 复烘建议模型
+model ReRoastSuggestion {
+  id              String        @id @default(cuid())
+  cuppingScoreId  String        @unique
+  suggestedAction String?       // 如: "re-roast", "adjust_profile", "blend", "no_action"
+  reason          String?
+  targetProfile   String?
+  priority        String        @default("medium") // low, medium, high
+  createdAt       DateTime      @default(now())
+  cuppingScore    CuppingScore  @relation(fields: [cuppingScoreId], references: [id], onDelete: Cascade)
+  
+  @@map("re_roast_suggestions")
+}
