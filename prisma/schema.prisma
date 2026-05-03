@@ -1,0 +1,140 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Allergen {
+  id          String              @id @default(uuid())
+  name        String
+  nameEn      String
+  icon        String?
+  description String?
+  ingredients IngredientAllergen[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@unique([name])
+}
+
+model Ingredient {
+  id                  String              @id @default(uuid())
+  name                String
+  nameEn              String?
+  category            String
+  unit                String
+  unitPrice           Float
+  currentStock        Float
+  minStockThreshold   Float
+  allergens           IngredientAllergen[]
+  dishIngredients     DishIngredient[]
+  alternativeFor      AlternativeIngredient[] @relation("AlternativeFor")
+  replacementFor      AlternativeIngredient[] @relation("ReplacementFor")
+  purchaseItems       PurchaseItem[]
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  @@unique([name])
+}
+
+model IngredientAllergen {
+  id           String     @id @default(uuid())
+  ingredientId String
+  allergenId   String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  allergen     Allergen   @relation(fields: [allergenId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@unique([ingredientId, allergenId])
+}
+
+model AlternativeIngredient {
+  id                String     @id @default(uuid())
+  originalId        String
+  alternativeId     String
+  conversionRatio   Float
+  additionalCost    Float      @default(0)
+  notes             String?
+  original          Ingredient @relation("AlternativeFor", fields: [originalId], references: [id], onDelete: Cascade)
+  alternative       Ingredient @relation("ReplacementFor", fields: [alternativeId], references: [id], onDelete: Cascade)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@unique([originalId, alternativeId])
+}
+
+model Dish {
+  id             String           @id @default(uuid())
+  name           String
+  nameEn         String?
+  category       String
+  description    String?
+  price          Float
+  imageUrl       String?
+  isActive       Boolean          @default(true)
+  prepTimeMins   Int?
+  cookTimeMins   Int?
+  servingSize    Int              @default(1)
+  ingredients    DishIngredient[]
+  dailyForecasts DailyForecast[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@unique([name])
+}
+
+model DishIngredient {
+  id           String     @id @default(uuid())
+  dishId       String
+  ingredientId String
+  quantity     Float
+  notes        String?
+  isOptional   Boolean    @default(false)
+  dish         Dish       @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([dishId, ingredientId])
+}
+
+model DailyForecast {
+  id          String   @id @default(uuid())
+  dishId      String
+  date        DateTime
+  forecastQty Int
+  actualQty   Int?
+  notes       String?
+  dish        Dish     @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([dishId, date])
+  @@index([date])
+}
+
+model PurchaseItem {
+  id              String   @id @default(uuid())
+  ingredientId    String
+  date            DateTime
+  requiredQty     Float
+  currentStock    Float
+  purchaseQty     Float
+  estimatedCost   Float
+  supplierName    String?
+  deliveryTime    String?
+  isPurchased     Boolean  @default(false)
+  purchasedAt     DateTime?
+  notes           String?
+  ingredient      Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([date])
+}
