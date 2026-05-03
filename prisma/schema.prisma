@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Kiln {
+  id            String    @id @default(uuid())
+  name          String
+  capacity      Int
+  maxTemp       Float
+  description   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  batches       Batch[]
+}
+
+model Glaze {
+  id            String    @id @default(uuid())
+  name          String
+  color         String
+  temperature   Float
+  description   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  pieces        ArtPiece[]
+}
+
+model ArtPiece {
+  id              String      @id @default(uuid())
+  title           String
+  studentName     String
+  description     String?
+  weight          Float?
+  width           Float?
+  height          Float?
+  depth           Float?
+  photos          String[]
+  riskNotes       String?
+  status          PieceStatus @default(PENDING)
+  targetTemp      Float
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  batchId         String?
+  glazeId         String?
+  batch           Batch?      @relation(fields: [batchId], references: [id])
+  glaze           Glaze?      @relation(fields: [glazeId], references: [id])
+  temperaturePoints TemperaturePoint[]
+  notifications   Notification[]
+}
+
+model Batch {
+  id              String      @id @default(uuid())
+  name            String
+  kilnId          String
+  status          BatchStatus @default(PENDING)
+  scheduledAt     DateTime?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  kiln            Kiln        @relation(fields: [kilnId], references: [id], onDelete: Cascade)
+  pieces          ArtPiece[]
+  notifications   Notification[]
+}
+
+model TemperaturePoint {
+  id              String    @id @default(uuid())
+  timeMinutes     Int
+  temperature     Float
+  description     String?
+  artPieceId      String
+  artPiece        ArtPiece  @relation(fields: [artPieceId], references: [id], onDelete: Cascade)
+  createdAt       DateTime  @default(now())
+}
+
+model Notification {
+  id              String        @id @default(uuid())
+  type            NotificationType
+  recipient       String
+  message         String
+  sentAt          DateTime?
+  readAt          DateTime?
+  createdAt       DateTime      @default(now())
+  artPieceId      String?
+  batchId         String?
+  artPiece        ArtPiece?     @relation(fields: [artPieceId], references: [id], onDelete: Cascade)
+  batch           Batch?        @relation(fields: [batchId], references: [id], onDelete: Cascade)
+}
+
+enum PieceStatus {
+  PENDING
+  IN_BATCH
+  FIRING
+  COMPLETED
+  DELIVERED
+  CANCELLED
+}
+
+enum BatchStatus {
+  PENDING
+  SCHEDULED
+  FIRING
+  COMPLETED
+  ARCHIVED
+}
+
+enum NotificationType {
+  BATCH_SCHEDULED
+  FIRING_STARTED
+  FIRING_COMPLETED
+  PICKUP_READY
+  PIECE_DELIVERED
+}
