@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Student {
+  id          String    @id @default(cuid())
+  name        String
+  age         Int
+  gender      String
+  parentName  String
+  parentPhone String
+  avatarUrl   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  enrollments Enrollment[]
+  artworks    Artwork[]
+  feedbacks   ParentFeedback[]
+  
+  @@map("students")
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  tags        String
+  materials   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  enrollments Enrollment[]
+  artworks    Artwork[]
+  
+  @@map("courses")
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  studentId String
+  courseId  String
+  status    String   @default("ACTIVE")
+  startDate DateTime
+  endDate   DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  
+  @@map("enrollments")
+}
+
+model Artwork {
+  id             String   @id @default(cuid())
+  title          String
+  imageUrl       String
+  description    String?
+  courseTheme    String?
+  tags           String
+  materials      String
+  teacherComment String?
+  isVisibleToParent Boolean @default(false)
+  
+  creativity     Float    @default(0)
+  technique      Float    @default(0)
+  expression     Float    @default(0)
+  colorSense     Float    @default(0)
+  composition    Float    @default(0)
+  attention      Float    @default(0)
+  
+  studentId      String
+  courseId       String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course         Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  feedbacks      ParentFeedback[]
+  
+  @@map("artworks")
+}
+
+model ParentFeedback {
+  id        String   @id @default(cuid())
+  content   String
+  rating    Int?
+  artworkId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  artwork   Artwork  @relation(fields: [artworkId], references: [id], onDelete: Cascade)
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId String
+  
+  @@map("parent_feedbacks")
+}
+
+
