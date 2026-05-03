@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+enum GearStatus {
+  AVAILABLE
+  RENTED
+  IN_REPAIR
+  LOST
+}
+
+enum RentalStatus {
+  PENDING
+  CONFIRMED
+  ACTIVE
+  RETURNED
+  CANCELLED
+}
+
+enum DamageSeverity {
+  MINOR
+  MODERATE
+  SEVERE
+  CRITICAL
+}
+
+enum RepairStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  DECLINED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  email     String?
+  rentals   Rental[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model GearItem {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  type        String
+  pricePerDay Float
+  deposit     Float
+  status      GearStatus    @default(AVAILABLE)
+  sku         String?
+  imageUrl    String?
+  condition   String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  
+  packageItems PackageItem[]
+  rentalItems  RentalItem[]
+  damages      DamageReport[]
+}
+
+model GearPackage {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  discountRate Float       @default(0.9)
+  imageUrl    String?
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  
+  items       PackageItem[]
+}
+
+model PackageItem {
+  id        String      @id @default(cuid())
+  packageId String
+  gearId    String
+  quantity  Int         @default(1)
+  
+  package   GearPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  gear      GearItem    @relation(fields: [gearId], references: [id], onDelete: Cascade)
+  
+  @@unique([packageId, gearId])
+}
+
+model Rental {
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startDate   DateTime
+  endDate     DateTime
+  status      RentalStatus  @default(PENDING)
+  totalPrice  Float         @default(0)
+  totalDeposit Float        @default(0)
+  depositPaid Boolean       @default(false)
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  
+  items       RentalItem[]
+  damages     DamageReport[]
+}
+
+model RentalItem {
+  id        String   @id @default(cuid())
+  rentalId  String
+  gearId    String
+  quantity  Int      @default(1)
+  pricePerDay Float
+  subtotal  Float
+  
+  rental    Rental   @relation(fields: [rentalId], references: [id], onDelete: Cascade)
+  gear      GearItem @relation(fields: [gearId], references: [id], onDelete: Cascade)
+  
+  @@unique([rentalId, gearId])
+}
+
+model DamageReport {
+  id            String          @id @default(cuid())
+  rentalId      String
+  gearId        String
+  description   String
+  severity      DamageSeverity
+  estimatedCost Float?
+  photos        String?
+  repairStatus  RepairStatus    @default(PENDING)
+  notes         String?
+  reportedById  String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  
+  rental        Rental          @relation(fields: [rentalId], references: [id], onDelete: Cascade)
+  gear          GearItem        @relation(fields: [gearId], references: [id], onDelete: Cascade)
+}
