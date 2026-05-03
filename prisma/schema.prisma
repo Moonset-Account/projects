@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Phone {
+  id              String      @id @default(cuid())
+  imei            String      @unique
+  brand           String
+  model           String
+  storage         String
+  color           String
+  purchasePrice   Float
+  salePrice       Float?
+  status          String      @default("PENDING")
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  warrantyExpiry  DateTime?
+  
+  inspection      Inspection?
+  repairs         Repair[]
+  
+  @@index([imei])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Inspection {
+  id              String        @id @default(cuid())
+  phoneId         String        @unique
+  conditionGrade  String
+  defectLevel     String
+  estimatedValue  Float
+  notes           String?
+  photos          String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  
+  phone           Phone         @relation(fields: [phoneId], references: [id], onDelete: Cascade)
+  tests           TestItem[]
+}
+
+model TestItem {
+  id              String      @id @default(cuid())
+  inspectionId    String
+  category        String
+  name            String
+  passed          Boolean     @default(false)
+  notes           String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  inspection      Inspection  @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  
+  @@index([inspectionId])
+}
+
+model Repair {
+  id              String      @id @default(cuid())
+  phoneId         String
+  category        String
+  item            String
+  cost            Float
+  technician      String?
+  status          String      @default("PENDING")
+  completedAt     DateTime?
+  notes           String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  phone           Phone       @relation(fields: [phoneId], references: [id], onDelete: Cascade)
+  
+  @@index([phoneId])
+}
